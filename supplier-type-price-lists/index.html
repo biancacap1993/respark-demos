@@ -1,0 +1,899 @@
+<meta charset="utf-8">
+<title>Supplier Type Pricing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+/* Layout: an Arcade-style player. One framed browser window holds a scaled
+   1440×820 mock of ReSpark settings, customers, price lists and tickets
+   for Supplier Type Price Lists; a pulsing hotspot + tooltip guides each step; step controls sit
+   under the frame. The app mock keeps ReSpark's light theme (it stands in
+   for a screenshot); the page around it follows the viewer's theme. */
+:root {
+  --bg: #f3f5f8;
+  --glow: rgba(0, 168, 176, 0.10);
+  --fg: #12233e;
+  --fg-muted: rgba(18, 35, 62, 0.62);
+  --frame: #ffffff;
+  --frame-bar: #eef1f5;
+  --frame-line: rgba(18, 35, 62, 0.12);
+  --ctl: #ffffff;
+  --ctl-line: rgba(18, 35, 62, 0.16);
+  --teal: #00a3a8;
+  --teal-strong: #008a8f;
+  --tip-bg: #12233e;
+  --tip-fg: #ffffff;
+
+  /* ReSpark app tokens (frontend/client/src/global.css, light mode) */
+  --a-fg: hsl(217 55% 16%);
+  --a-surface: #ffffff;
+  --a-muted: hsla(217, 55%, 16%, 0.03);
+  --a-muted-solid: #f8f9fa;
+  --a-hover: hsla(217, 55%, 16%, 0.06);
+  --a-border: hsla(217, 55%, 16%, 0.14);
+  --a-border-subtle: hsla(217, 55%, 16%, 0.08);
+  --a-text-2: hsla(217, 55%, 16%, 0.75);
+  --a-text-3: hsla(217, 55%, 16%, 0.52);
+  --a-icon-2: hsla(217, 55%, 16%, 0.42);
+  --a-primary: hsl(183 100% 33%);
+  --a-primary-hover: hsl(183 100% 27%);
+  --a-primary-subtle: hsla(183, 100%, 33%, 0.10);
+  --a-success: hsl(162 73% 37%);
+  --a-success-strong: hsl(162 73% 30%);
+  --a-error: hsl(348 81% 48%);
+  --a-error-strong: hsl(348 81% 38%);
+  --a-accent: hsl(252 89% 65%);
+  --a-accent-strong: hsl(252 60% 50%);
+  --a-accent-subtle: hsla(252, 89%, 65%, 0.10);
+  --a-dark: hsl(217 45% 14%);
+  --a-nav-selected: hsl(217 55% 16%);
+
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1422; --glow: rgba(0, 201, 212, 0.10); --fg: #e8eef7; --fg-muted: rgba(232, 238, 247, 0.62);
+    --frame: #17202f; --frame-bar: #1c2738; --frame-line: rgba(232, 238, 247, 0.12);
+    --ctl: #17202f; --ctl-line: rgba(232, 238, 247, 0.18); --teal: #19c3cb; --teal-strong: #4fd6dc;
+    --tip-bg: #00a3a8; --tip-fg: #ffffff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1422; --glow: rgba(0, 201, 212, 0.10); --fg: #e8eef7; --fg-muted: rgba(232, 238, 247, 0.62);
+  --frame: #17202f; --frame-bar: #1c2738; --frame-line: rgba(232, 238, 247, 0.12);
+  --ctl: #17202f; --ctl-line: rgba(232, 238, 247, 0.18); --teal: #19c3cb; --teal-strong: #4fd6dc;
+  --tip-bg: #00a3a8; --tip-fg: #ffffff; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font);
+  background-image: radial-gradient(60% 50% at 50% 38%, var(--glow), transparent 70%);
+  min-height: 100vh; padding-inline: 16px; padding-block: 28px 40px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.brand svg { width: 28px; height: 28px; color: var(--fg); }
+.head .tag { font-size: 12px; color: var(--fg-muted); font-weight: 500; }
+
+.frame { background: var(--frame); border: 1px solid var(--frame-line); border-radius: 12px; overflow: hidden;
+  box-shadow: 0 30px 60px -20px rgba(18, 35, 62, 0.28), 0 8px 18px -8px rgba(18, 35, 62, 0.18); }
+.bar { height: 38px; background: var(--frame-bar); border-bottom: 1px solid var(--frame-line); display: flex; align-items: center; gap: 12px; padding-inline: 14px; position: relative; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--frame-line); display: block; }
+.url { flex: 1; max-width: 460px; margin-inline: auto; height: 24px; border-radius: 6px; background: var(--frame); border: 1px solid var(--frame-line);
+  display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--fg-muted); padding-inline: 10px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.url span { overflow: hidden; text-overflow: ellipsis; }
+.url svg { width: 12px; height: 12px; flex-shrink: 0; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--teal); transition: width .35s ease; }
+
+.stage { position: relative; width: 100%; aspect-ratio: 1440 / 820; max-width: 100%; overflow: hidden; background: #fff; }
+.canvas { position: absolute; left: 0; top: 0; width: 1440px; height: 820px; transform-origin: 0 0; }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+
+.ring { position: absolute; border-radius: 6px; box-shadow: 0 0 0 2px var(--a-primary), 0 0 0 6px hsla(183, 100%, 33%, 0.18); transition: all .3s ease; pointer-events: none; }
+.hot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: auto; cursor: pointer;
+  background: hsla(183, 100%, 33%, 0.28); border: 0; padding: 0; transition: left .3s ease, top .3s ease; }
+.hot::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--a-primary); box-shadow: 0 0 0 2px #fff; }
+.hot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--a-primary); animation: pulse 1.6s ease-out infinite; }
+.hot:focus-visible { outline: 3px solid var(--teal-strong); outline-offset: 3px; }
+@keyframes pulse { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(2.1); opacity: 0; } }
+
+.tip { position: absolute; max-width: 310px; background: var(--tip-bg); color: var(--tip-fg); border-radius: 10px; padding: 12px 14px;
+  font-size: 14px; line-height: 1.45; box-shadow: 0 12px 28px -8px rgba(12, 20, 34, 0.45); pointer-events: auto; animation: tipIn .25s ease; }
+.tip b { font-weight: 600; }
+.tip code, .caption code { font-family: var(--mono); font-size: 12.5px; background: rgba(255, 255, 255, 0.16); padding: 1px 5px; border-radius: 4px; }
+.caption code { background: var(--frame-bar); }
+.tip .n, .caption .n { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: .7; margin-bottom: 4px; }
+@keyframes tipIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.caption { display: none; background: var(--frame); border: 1px solid var(--frame-line); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+body.narrow .caption { display: block; }
+body.narrow .tip { display: none; }
+
+.controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.btn { font: inherit; font-size: 13px; font-weight: 600; height: 36px; padding-inline: 14px; border-radius: 8px; border: 1px solid var(--ctl-line);
+  background: var(--ctl); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: var(--teal); }
+.btn:disabled { opacity: .4; cursor: default; border-color: var(--ctl-line); }
+.btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn svg { width: 16px; height: 16px; }
+.count { font-size: 13px; color: var(--fg-muted); font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
+.pips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; flex: 1; min-width: 0; }
+.pips button { width: 22px; height: 6px; border-radius: 3px; border: 0; padding: 0; background: var(--ctl-line); cursor: pointer; }
+.pips button.on { background: var(--teal); }
+.pips button.done { background: color-mix(in srgb, var(--teal) 45%, transparent); }
+.hint { font-size: 12px; color: var(--fg-muted); text-align: center; }
+kbd { font: inherit; font-size: 11px; border: 1px solid var(--ctl-line); border-radius: 4px; padding: 1px 5px; }
+
+/* ================= ReSpark app mock (fixed light theme) ================= */
+.app { width: 1440px; height: 820px; display: flex; font-family: var(--font); color: var(--a-fg); font-size: 13px; background: var(--a-surface); position: relative; overflow: hidden; }
+.app table { color: inherit; } /* pages render without a doctype, where tables don't inherit text color; keeps the app mock readable in dark mode */
+.app svg.lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+.side { width: 236px; flex-shrink: 0; background: var(--a-muted-solid); border-right: 1px solid var(--a-border-subtle); display: flex; flex-direction: column; padding: 12px 10px; gap: 10px; }
+.side .top { display: flex; align-items: center; gap: 8px; padding: 2px 4px; }
+.side .top svg.mark { width: 28px; height: 28px; color: #12233e; }
+.yard { flex: 1; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--a-border); border-radius: 6px; height: 30px; padding-inline: 8px; background: var(--a-surface); font-weight: 500; font-size: 12.5px; }
+.yard svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.cmd { display: flex; align-items: center; gap: 8px; height: 30px; border: 1px solid var(--a-border); border-radius: 6px; padding-inline: 8px; color: var(--a-text-3); background: var(--a-surface); font-size: 12.5px; }
+.cmd kbd { margin-left: auto; font-size: 10.5px; border-color: var(--a-border); color: var(--a-text-3); }
+.nav { display: flex; flex-direction: column; gap: 1px; }
+.nrow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-weight: 500; color: hsla(217, 55%, 16%, 0.88); }
+.nrow .chev { margin-left: auto; width: 14px; height: 14px; color: var(--a-icon-2); }
+.nrow.sub { padding-left: 30px; font-weight: 450; font-size: 12.5px; color: var(--a-text-2); }
+.nrow.sub svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.nrow.active { background: var(--a-nav-selected); color: #fff; }
+.nrow.active svg.lucide { color: #fff; }
+.pill { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--a-text-2); background: var(--a-hover); padding: 1px 6px; border-radius: 999px; }
+.nsep { height: 1px; background: var(--a-border-subtle); margin: 4px 6px; }
+.foot { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0; border-top: 1px solid var(--a-border-subtle); }
+.av { width: 28px; height: 28px; border-radius: 50%; background: var(--a-primary-subtle); color: var(--a-primary-hover); display: grid; place-items: center; font-weight: 600; font-size: 11px; }
+.foot .who { display: flex; flex-direction: column; line-height: 1.25; }
+.foot .who small { color: var(--a-text-3); font-size: 11px; }
+.foot .ico { margin-left: auto; display: flex; gap: 4px; }
+.foot .ico span { width: 28px; height: 28px; border: 1px solid var(--a-border-subtle); border-radius: 6px; display: grid; place-items: center; }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.phead { display: flex; align-items: center; gap: 12px; padding: 14px 22px 12px; border-bottom: 1px solid var(--a-border-subtle); }
+.crumbs { font-size: 12px; color: var(--a-text-3); display: flex; align-items: center; gap: 4px; }
+.crumbs svg.lucide { width: 12px; height: 12px; }
+.phead h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.015em; }
+.phead .left { display: flex; flex-direction: column; gap: 4px; }
+.phead .acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+.rb { font: inherit; font-size: 13px; font-weight: 500; height: 32px; padding-inline: 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--a-border); background: var(--a-surface); color: var(--a-fg); cursor: default; white-space: nowrap; }
+.rb.pri { background: var(--a-primary); border-color: var(--a-primary); color: #fff; }
+.rb.icon { width: 32px; padding: 0; justify-content: center; }
+.badge { display: inline-flex; align-items: center; height: 20px; padding-inline: 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.b-success { background: hsla(162, 73%, 37%, 0.14); color: var(--a-success-strong); }
+.b-accent { background: hsla(252, 89%, 65%, 0.14); color: var(--a-accent-strong); }
+.b-neutral { background: hsla(217, 55%, 16%, 0.07); color: var(--a-text-2); }
+
+
+/* price lists page (modules/commodities/_components/price-lists) */
+.muted { color: var(--a-text-3); }
+.link { color: var(--a-primary-hover); font-weight: 500; }
+.plv { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 8px; }
+.plv h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.015em; }
+.fbar { display: flex; align-items: center; gap: 8px; }
+.inp { height: 32px; border: 1px solid var(--a-border); border-radius: 6px; display: flex; align-items: center; gap: 6px; padding-inline: 9px; color: var(--a-text-3); font-size: 12.5px; background: var(--a-surface); white-space: nowrap; }
+.inp svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.inp .chv { margin-left: auto; }
+.inp.sm { height: 28px; font-size: 12px; }
+.plbody { flex: 1; min-height: 0; display: flex; gap: 12px; }
+
+/* side panel */
+.spanel { width: 300px; flex-shrink: 0; border: 1px solid var(--a-border-subtle); border-radius: 10px; background: var(--a-muted-solid); display: flex; flex-direction: column; overflow: hidden; }
+.spanel .st { display: flex; gap: 6px; padding: 10px 10px 8px; }
+.spanel .st .rb.pri { flex: 1; justify-content: center; }
+.spanel .ss { display: flex; gap: 6px; padding: 0 10px 10px; }
+.spanel .ss .inp:first-child { flex: 1; }
+.spanel .ss .inp:last-child { width: 96px; color: var(--a-fg); }
+.defs { border-top: 1px solid var(--a-border-subtle); border-bottom: 1px solid var(--a-border-subtle); }
+.defs .dr { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; font-weight: 600; font-size: 13px; }
+.defs .dr + .dr { border-top: 1px solid var(--a-border-subtle); }
+.defs .dr svg.lucide { color: var(--a-primary); width: 15px; height: 15px; }
+.defs .dr.on { background: var(--a-dark); color: #fff; }
+.defs .dr.on svg.lucide { color: hsl(183 80% 60%); }
+.cards .pc { padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.cards .pc + .pc { border-top: 1px solid var(--a-border-subtle); }
+.cards .pc b { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.cards .pc b svg.lucide { width: 13px; height: 13px; color: var(--a-icon-2); }
+.cards .pc small { font-size: 12px; color: hsla(217, 55%, 16%, 0.6); }
+.cards .pc.on { background: var(--a-dark); color: #fff; }
+.cards .pc.on small { color: rgba(255,255,255,.62); }
+
+/* details card */
+.dwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.banner { display: flex; align-items: center; gap: 8px; background: var(--a-accent); color: #fff; border-radius: 10px 10px 0 0; padding: 7px 12px 14px; margin-bottom: -8px; font-size: 12.5px; font-weight: 500; }
+.banner svg.lucide { width: 15px; height: 15px; }
+.banner .ub { margin-left: auto; height: 26px; padding-inline: 10px; border: 1px solid rgba(255,255,255,.7); border-radius: 6px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; }
+.dcard { flex: 1; min-height: 0; border: 1px solid var(--a-border-subtle); border-radius: 10px; background: var(--a-surface); display: flex; flex-direction: column; overflow: hidden; position: relative; z-index: 1; }
+.dhead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--a-border-subtle); background: var(--a-muted-solid); }
+.dhead .tl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dhead .tr1 { display: flex; align-items: center; gap: 8px; }
+.dhead h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.dhead .meta { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--a-text-2); }
+.dhead .meta span { display: inline-flex; align-items: center; gap: 5px; }
+.dhead .meta svg.lucide { width: 13px; height: 13px; color: var(--a-icon-2); }
+.dhead .meta .dash { opacity: .5; }
+.dhead .meta u { text-underline-offset: 2px; }
+.dhead .ra { margin-left: auto; display: flex; align-items: center; gap: 8px; position: relative; }
+.dhead .ra .inp { width: 180px; }
+.rb.sm { height: 30px; font-size: 12.5px; padding-inline: 10px; }
+.bgroup { display: inline-flex; }
+.bgroup .rb { border-radius: 0; }
+.bgroup .rb:first-child { border-radius: 6px 0 0 6px; }
+.bgroup .rb:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; width: 30px; padding: 0; justify-content: center; }
+.rb.open { border-color: var(--a-primary); box-shadow: 0 0 0 3px hsla(183, 100%, 33%, 0.15); }
+.b-info { background: hsla(210, 90%, 50%, 0.12); color: hsl(210 80% 38%); }
+
+/* formula bar */
+.fx { height: 64px; flex-shrink: 0; border-bottom: 1px solid var(--a-border-subtle); display: flex; align-items: center; gap: 10px; padding-inline: 16px; }
+.fx .idle { font-style: italic; color: var(--a-text-3); font-size: 12.5px; }
+.sw { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.sw i.k { font-style: normal; width: 30px; height: 18px; border-radius: 999px; background: hsla(217, 55%, 16%, 0.18); position: relative; flex-shrink: 0; }
+.sw i.k::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.sw.on i.k { background: var(--a-primary); }
+.sw.on i.k::after { left: 14px; }
+.slots { display: flex; align-items: flex-end; gap: 6px; position: relative; }
+.slot { display: flex; flex-direction: column; gap: 3px; }
+.slot small { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--a-text-3); }
+.slot .in { height: 30px; border: 1px solid var(--a-border); border-radius: 6px; display: flex; align-items: center; gap: 4px; padding-inline: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; background: var(--a-surface); }
+.slot .in .pf { color: var(--a-text-3); }
+.slot .in.ref { width: 208px; justify-content: space-between; }
+.slot .in.ref.ph { color: var(--a-text-3); }
+.slot .in.ref.open { border-color: var(--a-primary); box-shadow: 0 0 0 3px hsla(183, 100%, 33%, 0.15); }
+.slot .in.n { width: 76px; }
+.slot .in.dis { background: var(--a-muted-solid); font-weight: 600; width: 84px; }
+.op { height: 30px; display: grid; place-items: center; color: var(--a-text-3); font-size: 15px; font-weight: 500; }
+.op svg.lucide { width: 14px; height: 14px; }
+.combo { position: absolute; left: 14px; top: 58px; width: 260px; background: var(--a-surface); border: 1px solid var(--a-border); border-radius: 8px; box-shadow: 0 6px 22px rgba(15, 23, 42, 0.16); padding: 4px; z-index: 6; animation: pop .18s ease; }
+.combo .o { display: flex; align-items: center; justify-content: space-between; padding: 7px 9px; border-radius: 5px; font-size: 12.5px; }
+.combo .o span { font-size: 11.5px; color: var(--a-text-3); font-variant-numeric: tabular-nums; }
+.combo .o.hv { background: var(--a-hover); }
+@keyframes pop { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* grid */
+.gwrap { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+table.pg { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; table-layout: fixed; font-size: 12.5px; }
+.pg th { text-align: left; font-weight: 500; font-size: 12px; color: var(--a-text-2); padding: 0 8px; height: 34px; background: var(--a-muted-solid); border-bottom: 1px solid var(--a-border-subtle); white-space: nowrap; }
+.pg td { padding: 0 8px; height: 40px; border-bottom: 1px solid var(--a-border-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg td.c, .pg th.c { padding: 0; text-align: center; }
+.pg .grip svg.lucide { width: 13px; height: 13px; color: var(--a-icon-2); }
+.pg tr.grp td { background: hsla(217, 55%, 16%, 0.025); height: 36px; }
+.pg tr.grp .gn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+.pg tr.grp .gn svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.tagn { display: inline-flex; align-items: center; height: 18px; padding-inline: 6px; border-radius: 4px; font-size: 11px; font-weight: 500; background: hsla(217, 55%, 16%, 0.07); color: var(--a-text-2); }
+.tagp { display: inline-flex; align-items: center; height: 18px; padding-inline: 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--a-primary-subtle); color: var(--a-primary-hover); }
+.pg tr.tier td { background: hsla(183, 100%, 33%, 0.05); }
+.pg tr.tier.newr td { background: hsla(252, 89%, 65%, 0.07); }
+.pg .mn { display: flex; align-items: center; gap: 6px; }
+.pg .mn .nm { overflow: hidden; text-overflow: ellipsis; }
+.pg tr.tier .mn .nm { font-style: italic; color: var(--a-text-2); }
+.pg .mn svg.lucide { width: 13px; height: 13px; color: var(--a-icon-2); }
+.cell { height: 28px; border: 1px solid transparent; border-radius: 5px; display: flex; align-items: center; padding-inline: 6px; gap: 3px; }
+.cell.ed { border-color: var(--a-border-subtle); }
+.cell .pf { color: var(--a-text-3); }
+.cell.sel { border-color: var(--a-primary); box-shadow: 0 0 0 2px hsla(183, 100%, 33%, 0.2); }
+.cell.ph { color: var(--a-text-3); }
+.pcell { position: relative; display: flex; flex-direction: column; justify-content: center; height: 34px; padding-inline: 6px; border: 1px solid var(--a-border-subtle); border-radius: 5px; line-height: 1.15; }
+.pcell .yr { font-size: 11px; color: var(--a-text-3); }
+.pcell.sel { border-color: var(--a-primary); box-shadow: 0 0 0 2px hsla(183, 100%, 33%, 0.2); }
+.pcell.fm::after { content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 8px 8px 0; border-color: transparent var(--a-accent) transparent transparent; border-top-right-radius: 4px; }
+.pcell.lone { height: 28px; }
+.ra2 { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+.ib { width: 26px; height: 26px; border-radius: 6px; display: inline-grid; place-items: center; color: var(--a-icon-2); }
+.ib svg.lucide { width: 14px; height: 14px; }
+.ib.dg { color: hsla(348, 81%, 48%, 0.8); }
+.ib.hv { background: var(--a-primary-subtle); color: var(--a-primary-hover); }
+.cbx { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--a-border); display: inline-block; vertical-align: middle; }
+.tb { display: inline-flex; align-items: center; height: 18px; padding-inline: 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--a-primary-subtle); color: var(--a-primary-hover); flex-shrink: 0; }
+
+/* edit bar */
+.ebar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 760px; background: var(--a-dark); color: #fff; border-radius: 10px; box-shadow: 0 14px 30px rgba(12, 20, 34, 0.35); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; z-index: 4; animation: up .25s ease; }
+.ebar.still { animation: none; }
+@keyframes up { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
+.ebar .er { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.ebar .er .ar { opacity: .6; }
+.ebar .er .rt { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.ebar .sw i.k { background: rgba(255,255,255,.25); }
+.ebar .gh { font-weight: 600; opacity: .9; }
+.ebar .bt { display: flex; justify-content: flex-end; gap: 8px; }
+.eb { height: 30px; padding-inline: 11px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; border: 1px solid rgba(255,255,255,.3); color: #fff; }
+.eb svg.lucide { width: 14px; height: 14px; }
+.eb.dg { border-color: hsla(348, 81%, 60%, .7); color: hsl(348 90% 75%); }
+.eb.pri { background: var(--a-primary); border-color: var(--a-primary); }
+.eb.open { box-shadow: 0 0 0 3px hsla(183, 100%, 50%, 0.35); }
+
+/* popovers */
+.popv { position: absolute; background: var(--a-surface); color: var(--a-fg); border: 1px solid var(--a-border); border-radius: 8px; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.2); padding: 12px; z-index: 7; display: flex; flex-direction: column; gap: 10px; animation: pop .18s ease; }
+.popv.nv { width: 360px; right: 120px; bottom: 112px; }
+.popv.vs { width: 400px; right: 0; top: 40px; padding: 8px; gap: 6px; }
+.fld { display: flex; flex-direction: column; gap: 5px; }
+.fld label { font-size: 12px; font-weight: 500; color: var(--a-text-2); }
+.fld .in { height: 34px; border: 1px solid var(--a-border); border-radius: 6px; display: flex; align-items: center; gap: 8px; padding-inline: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.fld .in svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.fld .in.ph { color: var(--a-text-3); }
+.popv .pb { display: flex; justify-content: flex-end; gap: 8px; }
+.vh { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--a-text-3); padding: 4px 6px 2px; }
+.vr { display: flex; align-items: center; gap: 8px; border: 1px solid var(--a-border-subtle); border-radius: 7px; padding: 8px 8px 8px 10px; }
+.vr b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vr.on { border-color: var(--a-primary); background: hsla(183, 100%, 33%, 0.1); }
+.vr .va { margin-left: auto; display: flex; gap: 2px; }
+.vr .ib.off { opacity: .35; }
+.tg { display: inline-flex; align-items: center; height: 19px; padding-inline: 7px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+.tg.ok { background: hsla(162, 73%, 37%, 0.14); color: var(--a-success-strong); }
+.tg.up { background: hsla(210, 90%, 50%, 0.12); color: hsl(210 80% 38%); }
+.tg.ps { background: hsla(217, 55%, 16%, 0.07); color: var(--a-text-2); }
+.toast { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--a-fg); color: #fff; border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-weight: 500; box-shadow: 0 10px 24px rgba(18,35,62,.3); animation: pop2 .3s ease; z-index: 7; }
+.toast svg.lucide { color: hsl(162 73% 55%); }
+@keyframes pop2 { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
+
+/* intro / outro */
+.cover { position: absolute; inset: 0; background: rgba(248, 250, 252, 0.88); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 10; }
+.cover .card { width: 700px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.cover .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-primary-hover); display: flex; align-items: center; gap: 8px; }
+.cover h2 { margin: 0; font-size: 40px; line-height: 1.12; letter-spacing: -0.025em; font-weight: 700; text-wrap: balance; }
+.cover p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--a-text-2); max-width: 620px; }
+.cover .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover .chips code { font-family: var(--mono); font-size: 14px; padding: 5px 10px; border-radius: 6px; background: var(--a-surface); border: 1px solid var(--a-border); }
+.cover .cta { display: flex; gap: 10px; margin-top: 8px; }
+.cover .go { font: inherit; font-size: 15px; font-weight: 600; height: 44px; padding-inline: 20px; border-radius: 8px; border: 0; background: var(--a-primary); color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.cover .go.sec { background: var(--a-surface); color: var(--a-fg); border: 1px solid var(--a-border); }
+.cover .go:hover { background: var(--a-primary-hover); }
+.cover .go.sec:hover { background: var(--a-muted-solid); }
+.cover .go svg.lucide { width: 18px; height: 18px; }
+.cover .go:focus-visible { outline: 3px solid var(--a-primary); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---- Supplier Type Price Lists additions ---- */
+.pgh { padding: 16px 22px 0; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--a-border-subtle); }
+.pgh .r1 { display: flex; align-items: center; gap: 12px; }
+.pgh h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.015em; }
+.pgh .acts { margin-left: auto; display: flex; gap: 8px; }
+.tabs { display: flex; gap: 2px; }
+.tabs span { padding: 8px 12px; font-size: 13px; font-weight: 500; color: var(--a-text-2); border-bottom: 2px solid transparent; }
+.tabs span.on { color: var(--a-fg); border-bottom-color: var(--a-primary); }
+.sbody { padding: 18px 22px; display: flex; flex-direction: column; gap: 22px; overflow: hidden; }
+.sec { display: flex; flex-direction: column; gap: 8px; }
+.sec .sh { display: flex; align-items: center; justify-content: space-between; }
+.sec h6 { margin: 0; font-size: 15px; font-weight: 600; }
+.addl { display: inline-flex; align-items: center; gap: 6px; color: var(--a-primary-hover); font-weight: 600; font-size: 13px; padding: 4px 6px; border-radius: 6px; }
+.addl svg.lucide { color: var(--a-primary); }
+table.sg { width: 760px; border-collapse: separate; border-spacing: 0; border: 1px solid var(--a-border-subtle); border-radius: 8px; overflow: hidden; font-size: 13px; }
+.sg th { text-align: left; font-weight: 600; font-size: 12px; color: var(--a-text-2); background: var(--a-muted-solid); height: 36px; padding: 0 12px; border-bottom: 1px solid var(--a-border-subtle); }
+.sg td { height: 40px; padding: 0 12px; border-bottom: 1px solid var(--a-border-subtle); }
+.sg tr:last-child td { border-bottom: 0; }
+.sg tr.newr td { background: hsla(183, 100%, 33%, 0.06); }
+.sg .ed { border: 1px solid var(--a-primary); border-radius: 5px; height: 28px; display: flex; align-items: center; padding-inline: 8px; background: #fff; }
+.chk { width: 16px; height: 16px; border-radius: 4px; background: var(--a-primary); display: inline-grid; place-items: center; color: #fff; }
+.chk svg.lucide { width: 12px !important; height: 12px !important; stroke-width: 3 !important; }
+.chk.off { background: transparent; border: 1.5px solid var(--a-border); }
+.dgi { color: hsla(348, 81%, 48%, 0.85); }
+.dgi.off { opacity: .3; color: var(--a-icon-2); }
+.prof { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+.prof h6 { margin: 0; font-size: 15px; font-weight: 600; }
+.pgrid { display: grid; grid-template-columns: repeat(4, 200px); gap: 16px 24px; }
+.pgrid small { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: var(--a-text-3); margin-bottom: 3px; }
+.mback { position: absolute; inset: 0; background: rgba(18, 35, 62, 0.32); z-index: 5; }
+.modal { position: absolute; background: #fff; border-radius: 12px; box-shadow: 0 24px 60px rgba(12, 20, 34, 0.35); z-index: 6; display: flex; flex-direction: column; animation: pop .2s ease; }
+.modal.still { animation: none; }
+.modal .mh { padding: 16px 20px 6px; }
+.modal .mh h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.modal .mh p { margin: 4px 0 0; color: var(--a-text-2); font-size: 13px; }
+.wiz { width: 860px; left: 50%; top: 70px; margin-left: -310px; }
+.steps { display: flex; gap: 18px; padding: 10px 20px 14px; border-bottom: 1px solid var(--a-border-subtle); font-size: 12px; color: var(--a-text-3); }
+.steps span { display: inline-flex; align-items: center; gap: 6px; }
+.steps i.d { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--a-hover); font-size: 11px; font-weight: 600; }
+.steps span.on { color: var(--a-fg); font-weight: 600; }
+.steps span.on i.d { background: var(--a-primary); color: #fff; }
+.wform { padding: 18px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mf { position: relative; border: 1px solid var(--a-border); border-radius: 6px; height: 42px; display: flex; align-items: center; padding-inline: 12px; font-size: 13.5px; }
+.mf label { position: absolute; top: -8px; left: 9px; background: #fff; padding: 0 4px; font-size: 11px; color: var(--a-text-2); }
+.mf.foc { border: 2px solid var(--a-primary); }
+.mf.foc label { color: var(--a-primary-hover); }
+.mf svg.lucide { margin-left: auto; color: var(--a-icon-2); }
+.mmenu { position: absolute; left: 0; right: 0; top: 46px; background: #fff; border-radius: 6px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2); padding: 6px 0; z-index: 3; animation: pop .18s ease; }
+.mmenu div { padding: 8px 14px; font-size: 13.5px; }
+.mmenu div.hv { background: hsla(183, 100%, 33%, 0.10); font-weight: 500; }
+.mfoot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--a-border-subtle); }
+.rb.dgo { color: var(--a-error); border-color: hsla(348, 81%, 48%, 0.5); margin-right: auto; }
+.cdlg { width: 640px; left: 50%; top: 92px; margin-left: -200px; }
+.cdlg .mbody { padding: 10px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.stsec { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.stsec .hd { display: flex; align-items: center; justify-content: space-between; }
+.stsec .hd b { font-size: 13px; font-weight: 500; display: block; }
+.stsec .hd small { font-size: 12px; color: var(--a-text-2); }
+.rb.out { border-color: var(--a-primary); color: var(--a-primary-hover); }
+.rb.out svg.lucide { color: var(--a-primary); }
+.sti { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--a-border); border-radius: 4px; padding: 4px 10px; font-size: 13px; }
+.sti .ib { color: hsla(348, 81%, 48%, 0.8); }
+.cpop { position: absolute; right: 0; top: 46px; width: 320px; background: #fff; border: 1px solid var(--a-border); border-radius: 8px; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.2); z-index: 4; animation: pop .18s ease; }
+.cpop .srch { display: flex; align-items: center; gap: 6px; padding: 8px 8px 7px; border-bottom: 1px solid var(--a-primary); color: hsla(217, 55%, 16%, 0.4); font-size: 14px; }
+.cpop .srch svg.lucide { color: var(--a-fg); opacity: .6; }
+.cpop .ol { padding: 4px 6px; display: flex; flex-direction: column; }
+.cpop .op2 { padding: 6px 10px; border-radius: 4px; font-size: 14px; }
+.cpop .op2.hv { background: hsla(217, 55%, 16%, 0.08); }
+.cpop .op2.dis { color: hsla(217, 55%, 16%, 0.4); }
+.cpop .op2 small { display: block; font-size: 12px; font-style: italic; color: hsla(217, 55%, 16%, 0.6); }
+.crow { display: flex; align-items: center; justify-content: space-between; }
+.cgrid { border: 1px solid var(--a-border-subtle); border-radius: 8px; overflow: hidden; }
+.cgrid .gh { background: var(--a-muted-solid); font-size: 12px; font-weight: 500; color: var(--a-text-2); padding: 9px 12px; border-bottom: 1px solid var(--a-border-subtle); }
+.cgrid .ge { padding: 26px 12px; text-align: center; color: var(--a-text-2); font-size: 13px; }
+.cgrid .ge b { display: block; color: var(--a-fg); font-weight: 500; margin-bottom: 2px; }
+.tkh { padding: 16px 22px 12px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--a-border-subtle); }
+.tkh h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.tkmeta { padding: 14px 22px; display: grid; grid-template-columns: repeat(4, 220px); gap: 14px; border-bottom: 1px solid var(--a-border-subtle); }
+.tkmeta small { display: block; font-size: 11px; color: var(--a-text-3); margin-bottom: 3px; }
+.tkmeta b { font-weight: 500; }
+.tkgrid { padding: 90px 22px 0; }
+table.ig { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; border: 1px solid var(--a-border-subtle); border-radius: 8px; }
+.ig th { text-align: left; font-weight: 600; font-size: 12px; color: var(--a-text-2); background: var(--a-muted-solid); height: 38px; padding: 0 10px; border-bottom: 1px solid var(--a-border-subtle); }
+.ig td { height: 44px; padding: 0 10px; border-bottom: 1px solid var(--a-border-subtle); }
+.ig tr:last-child td { border-bottom: 0; }
+.ig .num { text-align: right; }
+.pcl { position: relative; display: inline-flex; justify-content: flex-end; width: 100%; padding: 4px 6px; border-radius: 4px; }
+.mtip { position: absolute; bottom: calc(100% + 10px); right: -40px; background: rgba(97, 97, 97, 0.95); color: #fff; font-size: 11.5px; font-weight: 500; padding: 5px 9px; border-radius: 4px; white-space: nowrap; animation: pop .18s ease; }
+.mtip::after { content: ""; position: absolute; top: 100%; right: 58px; border: 6px solid transparent; border-top-color: rgba(97, 97, 97, 0.95); }
+table.cpl { width: 900px; border-collapse: separate; border-spacing: 0; font-size: 13px; border: 1px solid var(--a-border-subtle); border-radius: 8px; overflow: hidden; }
+.cpl th { text-align: left; font-weight: 600; font-size: 12px; color: var(--a-text-2); background: var(--a-muted-solid); height: 40px; padding: 0 14px; border-bottom: 1px solid var(--a-border-subtle); }
+.cpl td { height: 48px; padding: 0 14px; border-bottom: 1px solid var(--a-border-subtle); }
+.cpl tr:last-child td { border-bottom: 0; }
+.cpl .pn { display: inline-flex; align-items: center; gap: 6px; }
+.cpl .pn svg.lucide { width: 15px; height: 15px; color: var(--a-icon-2); }
+.chip { display: inline-flex; align-items: center; height: 22px; padding-inline: 9px; border-radius: 999px; font-size: 12px; font-weight: 500; background: hsla(162, 73%, 37%, 0.14); color: var(--a-success-strong); }
+.srcv { display: inline-block; padding: 2px 4px; }
+.toast.top { z-index: 9; }
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <div class="brand" id="brand"></div>
+    <div class="tag">Interactive demo · Web console</div>
+  </div>
+
+  <div class="frame">
+    <div class="bar">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="url"><i data-lucide="lock"></i><span id="url">app.respark.com</span></div>
+      <div style="width:42px"></div>
+      <div class="progress" id="progress"></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="canvas" id="canvas"></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+  </div>
+
+  <div class="caption" id="caption" aria-live="polite"></div>
+
+  <div class="controls">
+    <button class="btn" id="back" type="button"><i data-lucide="arrow-left"></i>Back</button>
+    <div class="pips" id="pips" role="tablist" aria-label="Demo steps"></div>
+    <span class="count" id="count"></span>
+    <button class="btn primary" id="next" type="button">Next<i data-lucide="arrow-right"></i></button>
+  </div>
+  <div class="hint">Click the pulsing dot, or use <kbd>←</kbd> <kbd>→</kbd></div>
+</div>
+
+<script>
+(() => {
+  const W = 1440, H = 820;
+  const MARK = '<svg class="mark" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M152.38 13.33C171.29 13.33 186.67 28.71 186.67 47.62V152.38C186.67 171.29 171.29 186.67 152.38 186.67H47.62C28.71 186.67 13.33 171.29 13.33 152.38V47.62C13.33 28.71 28.71 13.33 47.62 13.33H152.38ZM152.38 0H47.62C21.32 0 0 21.32 0 47.62V152.38C0 178.68 21.32 200 47.62 200H152.38C178.68 200 200 178.68 200 152.38V47.62C200 21.32 178.68 0 152.38 0Z" fill="#00C9D4"/><path d="M93.39 62.1C89.98 59.66 84.7 58.7 80.99 58.69L26.11 58.74L44.28 71.71H82.53C83.21 71.71 83.79 71.96 84.24 72.29C85.21 72.98 85.5 74.27 84.5 75.67L72.84 92.1L84.25 100.24L96.2 83.46C101.27 76.35 101.05 67.54 93.42 62.1L93.4 62.08Z" fill="currentColor"/><path d="M49.21 102.91C53.53 102.91 58.53 105.26 61.64 107.48L107.62 140.38H84.65L52.58 117.49C52.03 117.05 51.38 116.94 50.8 116.94C49.57 116.94 48.56 117.84 48.56 119.62L48.53 140.38H34.11V119.16C34.11 110.16 39.55 102.91 49.19 102.91Z" fill="currentColor"/><path d="M166.27 115.45V103.76C166.27 96.91 164.14 91.42 159.86 87.3C155.58 83.18 149.91 81.1 142.82 81.1H133.49C128.74 81.1 124.57 82.06 120.95 83.97C117.32 85.88 114.54 88.56 112.55 92.02C110.56 95.49 109.58 99.5 109.58 104.01V119.65C109.58 123.94 110.56 127.7 112.55 130.98C114.54 134.26 117.3 136.82 120.92 138.62C124.55 140.39 128.72 141.3 133.46 141.3H142.32C149.41 141.3 155.11 139.5 159.47 135.92C163.83 132.34 166.02 127.59 166.02 121.67H152.85C152.85 124.15 151.9 126.15 149.99 127.68C148.08 129.18 145.57 129.95 142.46 129.95H133.49C130.3 129.95 127.76 128.99 125.85 127.14C123.94 125.26 122.99 122.77 122.99 119.66V115.46H166.27ZM122.72 105.4V104.34C122.72 100.76 123.7 97.84 125.69 95.63C127.65 93.42 130.24 92.3 133.43 92.3H142.89C145.94 92.3 148.37 93.36 150.25 95.47C152.13 97.57 153.06 100.36 153.06 103.77V105.41H122.71Z" fill="currentColor"/></svg>';
+  document.getElementById('brand').innerHTML = MARK + '<span>ReSpark</span>';
+
+  const ic = (n, extra = '') => `<i data-lucide="${n}" ${extra}></i>`;
+
+  // Sample data (illustrative). Everything on screen follows greenspark-aws
+  // (Dec 2, 2026, develop 0a843c7e74):
+  //  - Settings → Customers → Supplier Groupings: utils/ui/routes.tsx (SETTINGS_CUSTOMERS_TAB_ROUTES),
+  //    settings-legacy layouts.ts (Supplier Types / Vendor Classes sections), columnsAndRows.tsx
+  //    (Name, Tax Rate (%), Active, Actions), SettingsGrid.jsx ("Add Supplier Type", inline row),
+  //    SettingsContainer.tsx ("Save Changes", snackbar "Changes Saved")
+  //  - Customer: utils/ui/routes.tsx CUSTOMER_TAB_ROUTES, customers/account/utils.jsx ("Edit customer"),
+  //    CustomerProfileInfo.jsx ("Profile Information", TYPE), NewCustomerContainer.tsx (Edit "<name>",
+  //    wizard steps), CustomerGeneralInfoForm.jsx (Type / Vendor Class selects), WizardStepper.jsx
+  //  - Price list: price-list-details/PriceListDetailsHeader.tsx (underlined customers summary button),
+  //    _utils/getPriceListCustomerSubtitle.ts, customers/PriceListCustomersDialog.tsx,
+  //    customers/supplier-types/* (Supplier types section, Add supplier type popover, item),
+  //    _utils/price-lists/mapPriceListSupplierTypes.ts ("On price list <name>")
+  //  - Ticket hover: utils/pricing/ticketPricing.ts priceSourceTooltipPrefix + ActiveMaterialList.jsx
+  //    ("Using price list <name>: $x.xx/UM" on the Price/UM cell, Industrial View)
+  //  - Customer Price Lists tab: customers/price-lists/CustomerPriceLists.tsx (Source: Individual /
+  //    Supplier type; Individual rows first, then supplier type rows)
+  const CARDS = [
+    { id: 't1', n: 'Tier 1 Pricing', org: true },
+    { id: 'rt', n: 'Retail Pricing', c: '1 supplier type', org: true },
+    { id: 'ind', n: 'Industrial Accounts', c: 'Delta Fabrication +4 · 1 supplier type', org: true },
+    { id: 'hd', n: 'Harbor Demolition Specials', c: 'Harbor Demolition' },
+  ];
+  const MATS = [
+    ['bb', 'Copper', 'Bare Bright Copper', 3.85, 3.98, 4.10, 3.88],
+    ['c1', 'Copper', 'Copper #1', 3.60, 3.72, 3.85, 3.62],
+    ['c2', 'Copper', 'Copper #2', 3.30, 3.42, 3.55, 3.35],
+    ['yb', 'Brass', 'Yellow Brass', 2.20, 2.32, 2.45, 2.28],
+    ['ubc', 'Aluminum', 'Aluminum Cans (UBC)', 0.48, 0.55, 0.62, 0.52],
+    ['cst', 'Aluminum', 'Cast Aluminum', 0.60, 0.66, 0.72, 0.66],
+  ].map(([id, g, m, mn, p, mx, y]) => ({ id, g, m, mn, p, mx, y }));
+  const GROUPS = ['Copper', 'Brass', 'Aluminum'];
+  const $ = v => '$' + v.toFixed(2);
+  const yref = (y, p) => { const d = Math.round((p - y) * 100) / 100; return d === 0 ? $(y) : `${$(y)} ${d > 0 ? '+' : '-'} ${$(Math.abs(d))}`; };
+
+  // ---------- steps ----------
+  const U_SET = '/app/settings/customers/supplier-groupings', U_CUST = '/app/customers/2241/account',
+    U_PL = '/app/commodities/price-lists/517', U_TKT = '/app/purchases/ticket-library/10482', U_CPL = '/app/customers/2241/price-lists';
+  const STEPS = [
+    { cover: 'intro', view: 'set', url: U_SET },
+    { view: 'set', t: '#add-st', place: 'left', url: U_SET,
+      tip: 'In <b>Settings</b> → <b>Customer Settings</b> → <b>Supplier Groupings</b>, click <b>Add Supplier Type</b> to create a tier.' },
+    { view: 'set', newRow: true, t: '#save-set', place: 'left', url: U_SET,
+      tip: 'A new row appears. Name it <b>Tier 1</b>, leave <b>Active</b> ticked, then click <b>Save Changes</b>.' },
+    { view: 'cust', t: '#edit-cust', place: 'left', url: U_CUST,
+      tip: 'Open a supplier and click <b>Edit customer</b>. Their <b>Type</b> shows under <b>Profile Information</b>.' },
+    { view: 'cust', wiz: true, t: '#opt-t1', place: 'right', url: U_CUST,
+      tip: 'Set <b>Type</b> to <b>Tier 1</b>, then click <b>Save Changes</b>. Moving a supplier to another tier later is this one change.' },
+    { view: 'pl', t: '#cust-sum', place: 'bottom', url: U_PL,
+      tip: 'In <b>Commodities</b> → <b>Price Lists</b>, open <b>Tier 1 Pricing</b>. Click the customers summary under its name to manage who uses it.' },
+    { view: 'pl', dlg: 'empty', t: '#add-stype', place: 'right', url: U_PL,
+      tip: 'The <b>Customers</b> window now has a <b>Supplier types</b> section. Click <b>Add supplier type</b>.' },
+    { view: 'pl', dlg: 'pick', t: '#pick-t1', place: 'right', url: U_PL,
+      tip: 'Pick <b>Tier 1</b>. Types already on another list are greyed out with the list’s name, since each type sits on one list at a time.' },
+    { view: 'pl', dlg: 'added', t: '#st-t1', place: 'right', url: U_PL,
+      tip: '<b>Tier 1</b> is on the list. Every customer of that type now uses it, with no one to add by hand, and their open tickets reprice.' },
+    { view: 'tkt', t: '#price-c1', place: 'bottom', url: U_TKT,
+      tip: 'On an inbound ticket for that supplier, hover the <b>Price/UM</b> to see which list set it: <b>Using price list Tier 1 Pricing</b>.' },
+    { view: 'cpl', t: '#src-t1', place: 'bottom', url: U_CPL,
+      tip: 'The supplier’s <b>Price Lists</b> tab shows every list in pricing order. <b>Source</b> tells you if it’s <b>Individual</b> or from their <b>Supplier type</b>. Their own list wins for the materials it prices.' },
+    { cover: 'outro', view: 'cpl', url: U_CPL },
+  ];
+
+  // ---------- chrome ----------
+  function sidebar(active, yard) {
+    const row = (i, l, extra = '', cls = '') => `<div class="nrow${cls}">${ic(i)}<span>${l}</span>${extra || ic('chevron-right', 'class="chev"')}</div>`;
+    const a = l => (l === active ? ' active' : '');
+    return `<aside class="side">
+      <div class="top">${MARK}<div class="yard"><span>${yard}</span>${ic('chevrons-up-down')}</div></div>
+      <div class="nav">
+        ${row('inbox', 'Inbox', '<span class="pill">4</span>')}
+        ${row('messages-square', 'ScrapChat', ' ')}
+        <div class="cmd" style="margin:2px 0">${ic('search')}<span>Search &amp; actions</span><kbd>⌘K</kbd></div>
+        <div class="nsep"></div>
+        ${row('shopping-cart', 'Purchases', '', a('Purchases'))}${row('tag', 'Sales')}${row('file-text', 'Contracts')}${row('boxes', 'Inventory')}
+        ${row('users', 'Customers', '', a('Customers'))}${row('layers', 'Commodities', '', a('Commodities'))}${row('truck', 'Logistics')}${row('clipboard-list', 'Load Board')}${row('warehouse', 'Assets')}${row('chart-column', 'Reports')}${row('landmark', 'Ledger')}
+      </div>
+      <div class="foot"><div class="av">JP</div><div class="who"><span>Jordan Pike</span><small>General Manager</small></div>
+        <div class="ico"><span${active === 'Settings' ? ' style="background:var(--a-nav-selected);color:#fff"' : ''}>${ic('settings')}</span><span>${ic('circle-help')}</span></div></div>
+    </aside>`;
+  }
+
+  // Settings → Customer Settings → Supplier Groupings (legacy settings layout)
+  function settingsPage(s) {
+    const row = (n, rate, on, isNew) => `<tr${isNew ? ' class="newr"' : ''}><td>${isNew ? `<div class="ed">${n}</div>` : n}</td><td>${rate}</td>
+      <td><span class="chk${on ? '' : ' off'}">${on ? ic('check') : ''}</span></td><td><span class="dgi${isNew ? '' : ' off'}">${ic('trash-2')}</span></td></tr>`;
+    const st = [['Retail', '', true], ['Industrial', '', true], ['Tier 2', '', true]];
+    const vc = [['Contractor', '', true], ['Peddler', '', true]];
+    return `<main class="main"><div class="pgh"><div class="r1"><h1>Customer Settings</h1>
+        <div class="acts"><span class="rb${s.newRow ? ' pri' : ''}" id="save-set">${s.newRow ? 'Save Changes' : 'No Changes to Save'}</span></div></div>
+        <div class="tabs"><span class="on">Supplier Groupings</span><span>Compliance</span></div></div>
+      <div class="sbody">
+        <div class="sec"><div class="sh" style="width:760px"><h6>Supplier Types</h6><span class="addl" id="add-st">${ic('circle-plus')}Add Supplier Type</span></div>
+          <table class="sg"><colgroup><col><col style="width:170px"><col style="width:90px"><col style="width:90px"></colgroup>
+          <thead><tr><th>Name</th><th>Tax Rate (%)</th><th>Active</th><th>Actions</th></tr></thead>
+          <tbody>${st.map(r => row(...r)).join('')}${s.newRow ? row('Tier 1', '', true, true) : ''}</tbody></table></div>
+        <div class="sec"><div class="sh" style="width:760px"><h6>Vendor Classes</h6><span class="addl">${ic('circle-plus')}Add Vendor Class</span></div>
+          <table class="sg"><colgroup><col><col style="width:170px"><col style="width:90px"><col style="width:90px"></colgroup>
+          <thead><tr><th>Name</th><th>Tax Rate (%)</th><th>Active</th><th>Actions</th></tr></thead>
+          <tbody>${vc.map(r => row(...r)).join('')}</tbody></table></div>
+      </div></main>`;
+  }
+
+  const CUST_TABS = ['Account', 'History', 'Price Lists', 'Locations', 'Vehicles', 'Contacts', 'Financial Information', 'Credit Memos'];
+  function custHead(tab) {
+    return `<div class="pgh"><div class="r1"><div style="display:flex;flex-direction:column;gap:4px"><div class="crumbs">Customers ${ic('chevron-right')} Harbor Demolition</div><h1>Harbor Demolition</h1></div>
+      <div class="acts"><span class="rb" id="edit-cust">${ic('pencil')}Edit customer</span></div></div>
+      <div class="tabs">${CUST_TABS.map(t => `<span${t === tab ? ' class="on"' : ''}>${t}</span>`).join('')}</div></div>`;
+  }
+
+  function custPage(s) {
+    const f = (l, v) => `<div><small>${l}</small>${v}</div>`;
+    const wiz = s.wiz ? `<div class="mback"></div><div class="modal wiz">
+        <div class="mh"><h3>Edit "Harbor Demolition"</h3></div>
+        <div class="steps">${['General Information', 'Locations', 'Contacts and Compliance', 'Set Address Defaults', 'Vehicles', 'Financial Information'].map((t, i) => `<span${i === 0 ? ' class="on"' : ''}><i class="d">${i + 1}</i>${t}</span>`).join('')}</div>
+        <div class="wform">
+          <div class="mf foc"><label>Type</label>Retail${ic('chevron-up')}
+            <div class="mmenu"><div>Industrial</div><div>Retail</div><div class="hv" id="opt-t1">Tier 1</div><div>Tier 2</div></div></div>
+          <div class="mf"><label>Vendor Class</label>Contractor${ic('chevron-down')}</div>
+          <div class="mf" style="visibility:hidden"></div><div class="mf" style="visibility:hidden"></div>
+          <div class="mf" style="visibility:hidden"></div><div class="mf" style="visibility:hidden"></div>
+        </div>
+        <div class="mfoot"><span class="rb dgo">Archive</span><span class="rb">Cancel</span><span class="rb pri">Save Changes</span></div></div>` : '';
+    return `<main class="main">${custHead('Account')}
+      <div class="prof"><h6>Profile Information</h6>
+        <div class="pgrid">${f('TYPE', 'Retail')}</div></div>
+      ${wiz}</main>`;
+  }
+
+  function sidePanel() {
+    const cards = CARDS.map(c => `<div class="pc${c.id === 't1' ? ' on' : ''}"><b>${c.n}${c.org ? ic('building-2') : ''}</b>${c.c ? `<small>${c.c}</small>` : ''}</div>`).join('');
+    return `<div class="spanel">
+      <div class="st"><span class="rb pri sm">${ic('circle-plus')}Create Buy Price List</span><span class="rb icon sm" style="width:30px">${ic('panel-left-close')}</span></div>
+      <div class="ss"><div class="inp sm">${ic('search')}Search</div><div class="inp sm">Active${ic('chevron-down', 'class="chv"')}</div></div>
+      <div class="defs"><div class="dr"><span>Default buy prices</span>${ic('arrow-down-to-line')}</div><div class="dr"><span>Default sell prices</span>${ic('arrow-up-from-line')}</div></div>
+      <div class="cards">${cards}</div>
+    </div>`;
+  }
+
+  function plGrid() {
+    const money = v => `<div class="cell ed"><span class="pf">$</span>${v.toFixed(2)}</div>`;
+    const body = GROUPS.map(g => {
+      const rows = MATS.filter(r => r.g === g);
+      return `<tr class="grp"><td colspan="8"><span class="gn">${ic('chevron-down')}${g}<span class="tagn">${rows.length}</span></span></td></tr>` +
+        rows.map(r => `<tr><td class="c"><span class="cbx"></span></td><td class="c grip">${ic('grip-vertical')}</td><td><div class="mn"><span class="nm">${r.m}</span></div></td>
+          <td><div class="cell ed">LBS<span style="margin-left:auto">${ic('chevron-down')}</span></div></td><td>${money(r.mn)}</td>
+          <td><div class="pcell"><span class="yr">${yref(r.y, r.p)}</span><span>${$(r.p)}</span></div></td><td>${money(r.mx)}</td><td></td></tr>`).join('');
+    }).join('');
+    return `<div class="gwrap"><table class="pg"><colgroup><col style="width:32px"><col style="width:22px"><col style="width:200px"><col style="width:84px"><col style="width:98px"><col style="width:128px"><col style="width:98px"><col></colgroup>
+      <thead><tr><th class="c"><span class="cbx"></span></th><th></th><th>Material</th><th>Unit</th><th>Min Price</th><th>Target Price</th><th>Max Price</th><th>Min Weight</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  function custDialog(s) {
+    if (!s.dlg) return '';
+    const prev = STEPS[step - 1];
+    const still = prev && prev.dlg ? ' still' : '';
+    const added = s.dlg === 'added';
+    const opt = (l, d, id) => `<div class="op2${d ? ' dis' : ''}${id ? ' hv' : ''}"${id ? ` id="${id}"` : ''}>${l}${d ? `<small>${d}</small>` : ''}</div>`;
+    const pop = s.dlg === 'pick' ? `<div class="cpop"><div class="srch">${ic('search')}Search supplier types</div>
+        <div class="ol">${opt('Tier 1', '', 'pick-t1')}${opt('Tier 2', '')}${opt('Industrial', 'On price list Industrial Accounts')}${opt('Retail', 'On price list Retail Pricing')}</div></div>` : '';
+    return `<div class="mback" style="background:rgba(18,35,62,.18)"></div><div class="modal cdlg${still}">
+      <div class="mh" style="display:flex;justify-content:space-between"><div><h3>Customers</h3><p>Manage which customers use this price list.</p></div><span class="ib">${ic('x')}</span></div>
+      <div class="mbody">
+        <div class="stsec"><div class="hd"><div><b>Supplier types</b><small>Every customer of these types uses this price list.</small></div>
+          <span class="rb out sm${s.dlg === 'pick' ? ' open' : ''}" id="add-stype">${ic('plus')}Add supplier type</span></div>
+          ${added ? `<div class="sti" id="st-t1"><span>Tier 1</span><span class="ib">${ic('trash-2')}</span></div>` : '<div class="muted" style="font-size:13px">No supplier types</div>'}
+          ${pop}</div>
+        <div class="crow"><span class="muted" style="font-size:13px">0 customers</span><span class="rb pri sm">${ic('plus')}Add customer</span></div>
+        <div class="cgrid"><div class="gh">Customer</div><div class="ge"><b>No customers on this price list</b>Add a customer to get started.</div></div>
+      </div></div>
+      ${added ? `<div class="toast top">${ic('circle-check')}Supplier type added successfully.</div>` : ''}`;
+  }
+
+  function plPage(s) {
+    const sum = s.dlg === 'added' ? '1 supplier type' : 'No customers';
+    return `<main class="main"><div class="plv">
+      <h1>Price Lists</h1>
+      <div class="fbar"><div class="inp" style="width:160px">Date${ic('calendar', 'class="chv"')}</div><div class="inp" style="width:140px">Time${ic('clock', 'class="chv"')}</div>
+        <div class="inp" style="width:180px">Commodity${ic('chevron-down', 'class="chv"')}</div><div class="inp" style="width:180px">Material${ic('chevron-down', 'class="chv"')}</div></div>
+      <div class="plbody">${sidePanel()}
+        <div class="dwrap"><div class="dcard">
+          <div class="dhead"><div class="tl"><div class="tr1"><h2>Tier 1 Pricing</h2><span class="badge b-success">Active</span></div>
+            <div class="meta"><span>${ic('calendar-check')}Dec 1 12:00 AM <span class="dash">–</span> ${ic('infinity')}</span><span id="cust-sum">${ic('users')}<u>${sum}</u></span></div></div>
+            <div class="ra"><div class="inp sm">${ic('search')}Search</div><span class="rb pri sm">${ic('plus')}Add material</span>
+              <span class="bgroup"><span class="rb sm">${ic('history')}Versions</span><span class="rb sm">${ic('plus')}</span></span>
+              <span class="rb icon sm" style="width:30px;height:30px">${ic('ellipsis')}</span></div></div>
+          <div class="fx"><span class="idle">Select a Target Price cell to edit</span></div>
+          ${plGrid()}</div></div>
+      </div></div>${custDialog(s)}</main>`;
+  }
+
+  function ticketPage() {
+    const rows = [
+      ['1', 'Copper #1', '1,240', '0', '0', '1,240', '3.72', '4,612.80', true],
+      ['2', 'Yellow Brass', '860', '0', '0', '860', '2.32', '1,995.20'],
+      ['3', 'Aluminum Cans (UBC)', '410', '0', '0', '410', '0.55', '225.50'],
+    ];
+    return `<main class="main"><div class="tkh"><div style="display:flex;flex-direction:column;gap:4px"><div class="crumbs">Purchases ${ic('chevron-right')} Ticket Library</div><h1>Inbound Ticket #10482</h1></div></div>
+      <div class="tkgrid"><table class="ig"><colgroup><col style="width:44px"><col><col style="width:110px"><col style="width:110px"><col style="width:120px"><col style="width:110px"><col style="width:130px"><col style="width:70px"><col style="width:130px"></colgroup>
+        <thead><tr><th>#</th><th>Material</th><th class="num">Gross (LB)</th><th class="num">Tare (LB)</th><th class="num">Adjustments</th><th class="num">Net (LB)</th><th class="num">Price/UM</th><th>UM</th><th class="num">Value</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${r[4]}</td><td class="num">${r[5]}</td>
+          <td class="num">${r[8] ? `<span class="pcl" id="price-c1">$${r[6]}<span class="mtip">Using price list Tier 1 Pricing: $3.72/LB</span></span>` : `<span class="pcl">$${r[6]}</span>`}</td><td>LB</td><td class="num">$${r[7]}</td></tr>`).join('')}</tbody></table></div></main>`;
+  }
+
+  function custPriceLists() {
+    const rows = [
+      ['North Yard', 'Harbor Demolition Specials', false, 'Individual'],
+      ['Coastline Org', 'Tier 1 Pricing', true, 'Supplier type'],
+    ];
+    return `<main class="main">${custHead('Price Lists')}
+      <div class="prof"><h6>Price List Assignments Across Yards</h6>
+        <table class="cpl"><thead><tr><th>Yard</th><th>Price List</th><th>Source</th><th>Status</th><th>Expiration Date</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td>${r[0]}</td><td><span class="pn">${r[2] ? ic('building-2') : ''}${r[1]}</span></td>
+          <td><span class="srcv"${r[2] ? ' id="src-t1"' : ''}>${r[3]}</span></td><td><span class="chip">Active</span></td><td>No expiration</td></tr>`).join('')}</tbody></table></div></main>`;
+  }
+
+  function cover(kind) {
+    if (kind === 'intro') {
+      return `<div class="cover"><div class="card">
+        <div class="eyebrow">${ic('layers')}Commodities · Rolling out</div>
+        <h2>Supplier Type Price Lists</h2>
+        <p>Price every supplier in a tier from one list. Add a supplier type to a price list and every supplier of that type prices from it, so moving a supplier to another tier is one change to their Type.</p>
+        <div class="cta"><button class="go" type="button" data-go="next">Get started${ic('arrow-right')}</button></div>
+      </div></div>`;
+    }
+    return `<div class="cover"><div class="card">
+      <div class="eyebrow">${ic('circle-check')}Supplier Type Price Lists</div>
+      <h2>One list per tier, no one to add by hand</h2>
+      <p>Create a supplier type, set it on your suppliers, and add it to a price list. A supplier’s own list still wins for the materials it prices, and the tier list prices the rest. Tickets price from the type the supplier had on the ticket’s date, so tickets dated before a Type change keep the old prices. Adding a type to a list replaces any individual spot those suppliers had on it. Vendor classes can’t be added to price lists. This is rolling out now, so it isn’t on for every account yet.</p>
+      <div class="cta"><button class="go sec" type="button" data-go="restart">${ic('rotate-ccw')}Replay</button></div>
+    </div></div>`;
+  }
+
+  function renderApp(s) {
+    const v = s.view;
+    const body = v === 'set' ? settingsPage(s) : v === 'cust' ? custPage(s) : v === 'pl' ? plPage(s) : v === 'tkt' ? ticketPage() : custPriceLists();
+    const active = v === 'set' ? 'Settings' : v === 'pl' ? 'Commodities' : v === 'tkt' ? 'Purchases' : 'Customers';
+    const yard = v === 'tkt' ? 'North Yard' : 'Coastline Org';
+    return `<div class="app">${sidebar(active, yard)}${body}${s.cover ? cover(s.cover) : ''}</div>`;
+  }
+  function anchorMenus() {}
+
+  // ---------- player ----------
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('canvas');
+  const overlay = document.getElementById('overlay');
+  const caption = document.getElementById('caption');
+  const pips = document.getElementById('pips');
+  const backBtn = document.getElementById('back');
+  const nextBtn = document.getElementById('next');
+  let step = 0;
+  const guided = STEPS.map((s, i) => (s.tip ? i : null)).filter(i => i !== null);
+
+  pips.innerHTML = STEPS.map((_, i) => `<button type="button" role="tab" aria-label="Step ${i + 1}" data-i="${i}"></button>`).join('');
+  pips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+
+  function scale() {
+    const k = stage.clientWidth / W;
+    canvas.style.transform = `scale(${k})`;
+    document.body.classList.toggle('narrow', stage.clientWidth < 700);
+    return k;
+  }
+
+  function place() {
+    overlay.innerHTML = '';
+    const s = STEPS[step];
+    anchorMenus(s);
+    if (!s.t) return;
+    const el = canvas.querySelector(s.t);
+    if (!el) return;
+    const sr = stage.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const x = r.left - sr.left, y = r.top - sr.top, w = r.width, h = r.height;
+    const n = guided.indexOf(step) + 1;
+    const label = `<span class="n">Step ${n} of ${guided.length}</span>`;
+
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    Object.assign(ring.style, { left: x - 3 + 'px', top: y - 3 + 'px', width: w + 6 + 'px', height: h + 6 + 'px' });
+    const hot = document.createElement('button');
+    hot.className = 'hot';
+    hot.type = 'button';
+    hot.setAttribute('aria-label', 'Continue to next step');
+    hot.style.left = x + w / 2 + 'px';
+    hot.style.top = y + h / 2 + 'px';
+    hot.addEventListener('click', () => go(step + 1));
+    overlay.append(ring, hot);
+
+    caption.innerHTML = label + s.tip;
+    if (document.body.classList.contains('narrow')) return;
+
+    const tip = document.createElement('div');
+    tip.className = 'tip';
+    tip.innerHTML = label + s.tip;
+    overlay.append(tip);
+    const tw = tip.offsetWidth, th = tip.offsetHeight, gap = 18;
+    const SW = stage.clientWidth, SH = stage.clientHeight;
+    let tx, ty;
+    const side = s.place || 'right';
+    if (side === 'right') { tx = x + w + gap; ty = y + h / 2 - th / 2; }
+    if (side === 'left') { tx = x - tw - gap; ty = y + h / 2 - th / 2; }
+    if (side === 'bottom') { tx = x + w / 2 - tw / 2; ty = y + h + gap; }
+    if (side === 'top') { tx = x + w / 2 - tw / 2; ty = y - th - gap; }
+    if (side === 'right' && tx + tw > SW - 8) { tx = x - tw - gap; }
+    if (side === 'left' && tx < 8) { tx = x + w + gap; }
+    tx = Math.max(10, Math.min(SW - tw - 10, tx));
+    ty = Math.max(10, Math.min(SH - th - 10, ty));
+    tip.style.left = tx + 'px';
+    tip.style.top = ty + 'px';
+  }
+
+  function render() {
+    const s = STEPS[step];
+    canvas.innerHTML = renderApp(s);
+    if (window.lucide) lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
+    document.getElementById('url').textContent = 'app.respark.com' + s.url;
+    document.getElementById('progress').style.width = (step / (STEPS.length - 1)) * 100 + '%';
+    [...pips.children].forEach((b, i) => { b.className = i === step ? 'on' : i < step ? 'done' : ''; b.setAttribute('aria-selected', i === step); });
+    const n = guided.indexOf(step);
+    document.getElementById('count').textContent = s.cover === 'intro' ? 'Intro' : s.cover === 'outro' ? 'Done' : `${n + 1} / ${guided.length}`;
+    backBtn.disabled = step === 0;
+    nextBtn.disabled = step === STEPS.length - 1;
+    if (s.cover) caption.innerHTML = s.cover === 'intro'
+      ? '<span class="n">Intro</span>Price every supplier in a tier from one list. Add a supplier type to a price list and every supplier of that type prices from it.'
+      : '<span class="n">Done</span>Create a supplier type, set it on your suppliers, and add it to a price list. A supplier’s own list still wins for the materials it prices. Tickets price from the type on the ticket’s date. Adding a type replaces individual spots on that list. Vendor classes aren’t supported. Rolling out now, so not on for every account yet.';
+    scale();
+    // Measure only after entrance animations (panels sliding in, menus
+    // popping, pins dropping) finish, or the ring lands where the element
+    // was mid-animation instead of where it ends up.
+    const token = ++renderToken;
+    settle().then(() => { if (token === renderToken) place(); });
+  }
+
+  let renderToken = 0;
+  function settle() {
+    const finite = (canvas.getAnimations ? canvas.getAnimations({ subtree: true }) : [])
+      .filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity);
+    const done = Promise.all(finite.map(a => a.finished.catch(() => {})));
+    const timeout = new Promise(r => setTimeout(r, 1200));
+    // If the timeline is throttled (background tab), snap leftovers to their
+    // end state so the measurement still matches the final layout.
+    return Promise.race([done, timeout]).then(() => {
+      finite.forEach(a => { if (a.playState !== 'finished') try { a.finish(); } catch (e) {} });
+      return new Promise(r => setTimeout(r, 30));
+    });
+  }
+
+  // Self-check used before publishing: walks every step and reports any
+  // highlight that doesn't sit on its target, targets that are missing or
+  // clipped, and tooltips that cover the thing they point at.
+  function checkStep() {
+    const s = STEPS[step];
+    if (!s.t) return { step, ok: true };
+    const el = canvas.querySelector(s.t), ring = overlay.querySelector('.ring'), tip = overlay.querySelector('.tip');
+    if (!el) return { step, ok: false, why: `target ${s.t} not found` };
+    if (!ring) return { step, ok: false, why: 'highlight not drawn' };
+    const a = el.getBoundingClientRect(), b = ring.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    const off = Math.max(Math.abs(a.left - 3 - b.left), Math.abs(a.top - 3 - b.top), Math.abs(a.width + 6 - b.width), Math.abs(a.height + 6 - b.height));
+    const issues = [];
+    if (off > 2) issues.push(`highlight off by ${Math.round(off)}px`);
+    if (a.width < 4 || a.height < 4) issues.push('target has no size');
+    if (a.left < st.left - 1 || a.top < st.top - 1 || a.right > st.right + 1 || a.bottom > st.bottom + 1) issues.push('target clipped by frame');
+    if (tip) {
+      const t = tip.getBoundingClientRect();
+      const ix = Math.max(0, Math.min(a.right, t.right) - Math.max(a.left, t.left)), iy = Math.max(0, Math.min(a.bottom, t.bottom) - Math.max(a.top, t.top));
+      if (ix * iy > 0.25 * a.width * a.height) issues.push('tooltip covers target');
+    }
+    return { step, target: s.t, ok: issues.length === 0, issues };
+  }
+  window.walkthroughAudit = async () => {
+    const results = [];
+    for (let i = 0; i < STEPS.length; i++) {
+      go(i);
+      await settle();
+      await new Promise(r => setTimeout(r, 60));
+      results.push(checkStep());
+    }
+    go(0);
+    return { ok: results.every(r => r.ok), problems: results.filter(r => !r.ok), steps: results.length };
+  };
+
+  function go(i) {
+    step = Math.max(0, Math.min(STEPS.length - 1, i));
+    render();
+  }
+
+  canvas.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]');
+    if (g) { go(g.dataset.go === 'restart' ? 0 : step + 1); return; }
+    const s = STEPS[step];
+    if (s.t && e.target.closest(s.t)) go(step + 1);
+  });
+  backBtn.addEventListener('click', () => go(step - 1));
+  nextBtn.addEventListener('click', () => go(step + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') go(step + 1);
+    if (e.key === 'ArrowLeft') go(step - 1);
+  });
+  new ResizeObserver(() => { scale(); settle().then(place); }).observe(stage);
+  if (document.fonts) document.fonts.ready.then(place);
+
+  if (window.lucide) lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
+  render();
+})();
+</script>
