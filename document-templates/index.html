@@ -622,8 +622,10 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
   const OBT = '/app/outbound-tickets/48231';
   const STEPS = [
     { view: 'list', cover: 'intro', url: TL },
+    { view: 'list', t: '#btn-sparky', place: 'bottom', url: TL,
+      tip: 'There are two ways to build a template. <b>Create with Sparky</b> builds a new layout from a description: describe the document and click <b>Generate</b>. To make small changes to ReSpark’s layout, edit it in Word instead. That’s the path this demo follows.' },
     { view: 'list', t: '#btn-new', place: 'left', url: TL,
-      tip: 'Under <b>Settings → Documents</b>, the <b>Templates</b> tab lists every template with its <b>Document Type</b>, <b>Sizes</b> and where it’s <b>Active For</b>. To start one, click <b>New Template</b>.' },
+      tip: 'Under <b>Settings → Documents</b>, the <b>Templates</b> tab lists every template with its <b>Document Type</b>, <b>Sizes</b> and where it’s <b>Active For</b>. To change ReSpark’s own layout, click <b>New Template</b>.' },
     { view: 'list', drawer: true, t: '#nt-form', place: 'left', url: TL,
       tip: 'Choose <b>Replace a standard document</b>, pick the <b>Document type</b> (here, <b>Bill of Lading</b>) and give it a <b>Name</b>. Then click <b>Create</b>.' },
     { view: 'ws', toast: 'created', t: '#dl-std', place: 'right', url: WS,
@@ -633,7 +635,7 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
     { view: 'ws', t: '#dz', place: 'bottom', url: WS,
       tip: 'Save the Word file and drop it here, or click <b>here</b> to choose it. A Bill of Lading prints on <b>Letter</b> paper.' },
     { view: 'ws', up: true, pv: true, t: '#pv-page', place: 'left', url: WS,
-      tip: 'Your upload shows under <b>Your files</b>. Click its eye icon to open <b>Preview</b>, and preview it with <b>Sample data</b> or a real record. The railcar number now prints.' },
+      tip: 'Your upload shows under <b>Your files</b>. Click its eye icon to open <b>Preview</b>, then pick a real record instead of <b>Sample data</b>. Here it’s outbound ticket 48231, and its railcar number now prints.' },
     { view: 'ws', up: true, opts: true, t: '#popt', place: 'right', url: WS,
       tip: 'Under <b>Print Options</b>, tick <b>Show page numbers</b> and <b>Show printed date and time</b> to add them to the bottom of each page.' },
     { view: 'ws', up: true, opts: true, t: '#wip', place: 'top', url: WS,
@@ -642,9 +644,7 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
       tip: 'Click <b>Save changes</b>. Your Bill of Lading now prints from this template.' },
     { view: 'obt', menu: true, t: '#pm-bol', place: 'left', url: OBT,
       tip: 'On an outbound ticket, every document sits under one <b>Print</b> menu. <b>Bill of Lading</b> prints with your template, and documents you create yourself show here by name.' },
-    { view: 'ws', tab: 'gh', t: '#gh-grid', place: 'top', url: WS + '?tab=generation-history',
-      tip: 'Back on the template, <b>Generation History</b> lists each document it produced, with its <b>Status</b>, <b>Template Version</b> and <b>Yard</b>.' },
-    { view: 'ws', tab: 'gh', cover: 'outro', url: WS + '?tab=generation-history' },
+    { view: 'obt', cover: 'outro', url: OBT },
   ];
 
   const fld = (label, inner, o = {}) => `<div class="fld"${o.id ? ` id="${o.id}"` : ''}><label>${label}${o.req ? '<span class="req">*</span>' : ''}</label>${inner}${o.desc ? `<span class="desc">${o.desc}</span>` : ''}${o.after || ''}</div>`;
@@ -675,7 +675,7 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
     const page = `<div class="sph"><div class="r1"><h1>Documents</h1>${scope}</div><div class="ntabs">${tabs}</div></div>
       <div class="sbody">
         <div class="gtb" style="margin:0"><div class="segt"><span class="on">All</span><span>Standard</span><span>Custom</span></div><div class="inp" style="width:240px">${ic('search')}Search templates</div>
-          <div style="margin-left:auto;display:flex;gap:8px"><span class="rb md">${ic('history')}Generation History</span><span class="rb md pri" id="btn-new">${ic('plus')}New Template</span></div></div>
+          <div style="margin-left:auto;display:flex;gap:8px"><span class="rb md">Generation History</span><span class="rb md" id="btn-sparky">${ic('sparkles')}Create with Sparky</span><span class="rb md pri" id="btn-new">${ic('plus')}New Template</span></div></div>
         <div class="tcard" style="flex:none"><table class="tgrid"><thead><tr><th style="width:200px">Name</th><th style="width:250px">Document Type</th><th style="width:90px">Sizes</th><th style="width:150px">Active For</th><th style="width:96px">Version</th><th style="width:76px">Health</th><th style="width:76px">Status</th><th>Last Updated</th></tr></thead>
           <tbody>${LIST.map(tr).join('')}</tbody></table></div>
       </div>${drawer(s)}`;
@@ -743,7 +743,7 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
     const pv = s.pv
       ? `<div class="cpan pv open"><div class="pvh"><div class="r">${ic('maximize-2')}Preview<span class="ic2">${ic('panel-right-close')}</span></div><small><b>${FILE}</b></small>
           <small>Preview preserves template formatting. Unknown fields and missing values are left blank.</small></div>
-          <div class="pvsrc"><div class="in">Sample data${ic('chevron-down')}</div><span class="rf">${ic('refresh-cw')}</span></div>
+          <div class="pvsrc"><div class="in">48231 · Lakeshore Steel · Nov 18, 2026${ic('chevron-down')}</div><span class="rf">${ic('refresh-cw')}</span></div>
           <div class="page" id="pv-page"><h6>BILL OF LADING</h6>
             <div class="pg2"><div><b>Shipper</b>North Yard Metals</div><div><b>Consignee</b>Lakeshore Steel</div><div><b>Carrier</b>Lakeview Rail Co.</div><div class="hl2"><b>Railcar</b>GATX123456</div><div><b>Ticket</b>48231</div><div><b>Date</b>11/18/2026</div></div>
             <table><thead><tr><th>Material</th><th class="num">Net (lb)</th></tr></thead><tbody><tr><td>HMS 1&amp;2</td><td class="num">96,400</td></tr><tr><td>Shredded Steel</td><td class="num">88,200</td></tr></tbody></table>
@@ -799,8 +799,8 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
     return `<div class="cover"><div class="card">
       <div class="eyebrow">${ic('circle-check')}Your layout, ReSpark’s data</div>
       <h2>Documents that look like yours</h2>
-      <p>Download the standard layout, add fields in Word, upload it, preview it with real data, and choose which version prints for the organization and for each yard. Page numbers and the printed date only appear on documents printed from a template. Storing, searching and filing generated documents isn’t included yet, and documents you create yourself print but can’t be emailed as attachments.</p>
-      <div class="cta"><button class="go sec" type="button" data-go="restart">${ic('rotate-ccw')}Replay</button></div>
+      <p>Download the standard layout, add fields in Word, upload it, preview it with a real record, and choose which version prints for the organization and for each yard. Or use Create with Sparky to build a new layout from a description. Not included yet: printing custom finished-good tags from Inventory, pricing fields that follow a yard’s decimal setting, and emailing documents you create yourself as attachments (they can be printed).</p>
+      <div class="cta"><a class="go" href="https://help.respark.com/articles/9775112294-customize-your-documents-with-templates" target="_blank" rel="noopener">${ic('book-open')}Read the full guide</a><button class="go sec" type="button" data-go="restart">${ic('rotate-ccw')}Replay</button></div>
     </div></div>`;
   }
 
