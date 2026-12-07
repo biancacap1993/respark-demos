@@ -625,7 +625,7 @@ td { padding: 0 12px; height: 44px; border-bottom: 1px solid var(--a-border-subt
   function cover(kind) {
     if (kind === 'intro') {
       return `<div class="cover"><div class="card">
-        <div class="eyebrow">${ic('scale')}ReSpark Purchases · Rolling out</div>
+        <div class="eyebrow">${ic('scale')}ReSpark Purchases · Now live for everyone</div>
         <h2>Mixed materials workflow</h2>
         <p>Weigh a mixed load once, split it by percent or by weight, and price each material at its own rate. No reading the truck net off the screen and typing it into each line.</p>
         <div class="cta"><button class="go" type="button" data-go="next">Get started${ic('arrow-right')}</button></div>
@@ -634,8 +634,8 @@ td { padding: 0 12px; height: 44px; border-bottom: 1px solid var(--a-border-subt
     return `<div class="cover"><div class="card">
       <div class="eyebrow">${ic('circle-check')}Weigh once, split it up</div>
       <h2>One weigh, every material priced on its own</h2>
-      <p><b>Add Mixed Material</b>, take the truck’s weight with <b>Use vehicle weight</b>, then split it by <b>%</b> or by weight and finish with <b>Use remaining</b>. You can save a mixed material before it’s fully split, but you can’t pay the ticket until each one adds up to 100%. Mixed materials are rolling out, so they may not be on for your account yet.</p>
-      <div class="cta"><button class="go sec" type="button" data-go="restart">${ic('rotate-ccw')}Replay</button></div>
+      <p><b>Add Mixed Material</b>, take the truck’s weight with <b>Use vehicle weight</b>, then split it by <b>%</b> or by weight and finish with <b>Use remaining</b>. You can save a mixed material before it’s fully split, but you can’t pay the ticket until each one adds up to 100%.</p>
+      <div class="cta"><a class="go" href="https://help.respark.com/articles/9297157089-buy-a-mixed-load-on-an-inbound-ticket" target="_blank" rel="noopener">${ic('book-open')}Read the full guide</a><button class="go sec" type="button" data-go="restart">${ic('rotate-ccw')}Replay</button></div>
     </div></div>`;
   }
 
