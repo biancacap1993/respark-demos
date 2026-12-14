@@ -1,0 +1,899 @@
+<meta charset="utf-8">
+<title>ReSpark Organization Mode: Bookings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+/* Layout: an Arcade-style player. One framed browser window holds a scaled 1440×820 mock of ReSpark Logistics in organization mode (yard switcher, bookings list, new booking form, booking record, Link Sales Order drawer, appointments list); a pulsing hotspot + tooltip guides each step; step controls sit under the frame. The app mock keeps ReSpark's light theme; the page around it follows the viewer's theme. */
+:root {
+  --bg: #f3f5f8;
+  --glow: rgba(0, 168, 176, 0.10);
+  --fg: #12233e;
+  --fg-muted: rgba(18, 35, 62, 0.62);
+  --frame: #ffffff;
+  --frame-bar: #eef1f5;
+  --frame-line: rgba(18, 35, 62, 0.12);
+  --ctl: #ffffff;
+  --ctl-line: rgba(18, 35, 62, 0.16);
+  --teal: #00a3a8;
+  --teal-strong: #008a8f;
+  --tip-bg: #12233e;
+  --tip-fg: #ffffff;
+
+  /* ReSpark app tokens (frontend/client/src/global.css, light mode) */
+  --a-fg: hsl(217 55% 16%);
+  --a-surface: #ffffff;
+  --a-muted: hsla(217, 55%, 16%, 0.03);
+  --a-muted-solid: #f8f9fa;
+  --a-hover: hsla(217, 55%, 16%, 0.06);
+  --a-border: hsla(217, 55%, 16%, 0.14);
+  --a-border-subtle: hsla(217, 55%, 16%, 0.08);
+  --a-text-2: hsla(217, 55%, 16%, 0.75);
+  --a-text-3: hsla(217, 55%, 16%, 0.52);
+  --a-icon-2: hsla(217, 55%, 16%, 0.42);
+  --a-primary: hsl(183 100% 33%);
+  --a-primary-hover: hsl(183 100% 27%);
+  --a-primary-subtle: hsla(183, 100%, 33%, 0.10);
+  --a-success: hsl(162 73% 37%);
+  --a-success-strong: hsl(162 73% 30%);
+  --a-error: hsl(348 81% 48%);
+  --a-error-strong: hsl(348 81% 38%);
+  --a-accent: hsl(252 89% 65%);
+  --a-accent-strong: hsl(252 60% 50%);
+  --a-accent-subtle: hsla(252, 89%, 65%, 0.10);
+  --a-dark: hsl(217 45% 14%);
+  --a-nav-selected: hsl(217 55% 16%);
+
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1422; --glow: rgba(0, 201, 212, 0.10); --fg: #e8eef7; --fg-muted: rgba(232, 238, 247, 0.62);
+    --frame: #17202f; --frame-bar: #1c2738; --frame-line: rgba(232, 238, 247, 0.12);
+    --ctl: #17202f; --ctl-line: rgba(232, 238, 247, 0.18); --teal: #19c3cb; --teal-strong: #4fd6dc;
+    --tip-bg: #00a3a8; --tip-fg: #ffffff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1422; --glow: rgba(0, 201, 212, 0.10); --fg: #e8eef7; --fg-muted: rgba(232, 238, 247, 0.62);
+  --frame: #17202f; --frame-bar: #1c2738; --frame-line: rgba(232, 238, 247, 0.12);
+  --ctl: #17202f; --ctl-line: rgba(232, 238, 247, 0.18); --teal: #19c3cb; --teal-strong: #4fd6dc;
+  --tip-bg: #00a3a8; --tip-fg: #ffffff; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font);
+  background-image: radial-gradient(60% 50% at 50% 38%, var(--glow), transparent 70%);
+  min-height: 100vh; padding-inline: 16px; padding-block: 28px 40px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.brand svg { width: 28px; height: 28px; color: var(--fg); }
+.head .tag { font-size: 12px; color: var(--fg-muted); font-weight: 500; }
+
+.frame { background: var(--frame); border: 1px solid var(--frame-line); border-radius: 12px; overflow: hidden;
+  box-shadow: 0 30px 60px -20px rgba(18, 35, 62, 0.28), 0 8px 18px -8px rgba(18, 35, 62, 0.18); }
+.bar { height: 38px; background: var(--frame-bar); border-bottom: 1px solid var(--frame-line); display: flex; align-items: center; gap: 12px; padding-inline: 14px; position: relative; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--frame-line); display: block; }
+.url { flex: 1; max-width: 460px; margin-inline: auto; height: 24px; border-radius: 6px; background: var(--frame); border: 1px solid var(--frame-line);
+  display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--fg-muted); padding-inline: 10px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.url span { overflow: hidden; text-overflow: ellipsis; }
+.url svg { width: 12px; height: 12px; flex-shrink: 0; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--teal); transition: width .35s ease; }
+
+.stage { position: relative; width: 100%; aspect-ratio: 1440 / 820; max-width: 100%; overflow: hidden; background: #fff; }
+.canvas { position: absolute; left: 0; top: 0; width: 1440px; height: 820px; transform-origin: 0 0; }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+
+.ring { position: absolute; border-radius: 6px; box-shadow: 0 0 0 2px var(--a-primary), 0 0 0 6px hsla(183, 100%, 33%, 0.18); transition: all .3s ease; pointer-events: none; }
+.hot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: auto; cursor: pointer;
+  background: hsla(183, 100%, 33%, 0.28); border: 0; padding: 0; transition: left .3s ease, top .3s ease; }
+.hot::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--a-primary); box-shadow: 0 0 0 2px #fff; }
+.hot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--a-primary); animation: pulse 1.6s ease-out infinite; }
+.hot:focus-visible { outline: 3px solid var(--teal-strong); outline-offset: 3px; }
+@keyframes pulse { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(2.1); opacity: 0; } }
+
+.tip { position: absolute; max-width: 310px; background: var(--tip-bg); color: var(--tip-fg); border-radius: 10px; padding: 12px 14px;
+  font-size: 14px; line-height: 1.45; box-shadow: 0 12px 28px -8px rgba(12, 20, 34, 0.45); pointer-events: auto; animation: tipIn .25s ease; }
+.tip b { font-weight: 600; }
+.tip code, .caption code { font-family: var(--mono); font-size: 12.5px; background: rgba(255, 255, 255, 0.16); padding: 1px 5px; border-radius: 4px; }
+.caption code { background: var(--frame-bar); }
+.tip .n, .caption .n { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: .7; margin-bottom: 4px; }
+@keyframes tipIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.caption { display: none; background: var(--frame); border: 1px solid var(--frame-line); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+body.narrow .caption { display: block; }
+body.narrow .tip { display: none; }
+
+.controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.btn { font: inherit; font-size: 13px; font-weight: 600; height: 36px; padding-inline: 14px; border-radius: 8px; border: 1px solid var(--ctl-line);
+  background: var(--ctl); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: var(--teal); }
+.btn:disabled { opacity: .4; cursor: default; border-color: var(--ctl-line); }
+.btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn svg { width: 16px; height: 16px; }
+.count { font-size: 13px; color: var(--fg-muted); font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
+.pips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; flex: 1; min-width: 0; }
+.pips button { width: 22px; height: 6px; border-radius: 3px; border: 0; padding: 0; background: var(--ctl-line); cursor: pointer; }
+.pips button.on { background: var(--teal); }
+.pips button.done { background: color-mix(in srgb, var(--teal) 45%, transparent); }
+.hint { font-size: 12px; color: var(--fg-muted); text-align: center; }
+kbd { font: inherit; font-size: 11px; border: 1px solid var(--ctl-line); border-radius: 4px; padding: 1px 5px; }
+
+/* ================= ReSpark app mock (fixed light theme) ================= */
+.app { width: 1440px; height: 820px; display: flex; font-family: var(--font); color: var(--a-fg); font-size: 13px; background: var(--a-surface); position: relative; overflow: hidden; }
+.app table { color: inherit; } /* pages render without a doctype, where tables don't inherit text color; keeps the app mock readable in dark mode */
+.app svg.lucide { width: 16px; height: 16px; stroke-width: 1.75; flex-shrink: 0; }
+.side { width: 236px; flex-shrink: 0; background: var(--a-muted-solid); border-right: 1px solid var(--a-border-subtle); display: flex; flex-direction: column; padding: 12px 10px; gap: 10px; }
+.side .top { display: flex; align-items: center; gap: 8px; padding: 2px 4px; }
+.side .top svg.mark { width: 28px; height: 28px; color: #12233e; }
+.yard { flex: 1; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--a-border); border-radius: 6px; height: 30px; padding-inline: 8px; background: var(--a-surface); font-weight: 500; font-size: 12.5px; }
+.yard svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.cmd { display: flex; align-items: center; gap: 8px; height: 30px; border: 1px solid var(--a-border); border-radius: 6px; padding-inline: 8px; color: var(--a-text-3); background: var(--a-surface); font-size: 12.5px; }
+.cmd kbd { margin-left: auto; font-size: 10.5px; border-color: var(--a-border); color: var(--a-text-3); }
+.nav { display: flex; flex-direction: column; gap: 1px; }
+.nrow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-weight: 500; color: hsla(217, 55%, 16%, 0.88); }
+.nrow .chev { margin-left: auto; width: 14px; height: 14px; color: var(--a-icon-2); }
+.nrow.sub { padding-left: 30px; font-weight: 450; font-size: 12.5px; color: var(--a-text-2); }
+.nrow.sub svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.nrow.active { background: var(--a-nav-selected); color: #fff; }
+.nrow.active svg.lucide { color: #fff; }
+.pill { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--a-text-2); background: var(--a-hover); padding: 1px 6px; border-radius: 999px; }
+.nsep { height: 1px; background: var(--a-border-subtle); margin: 4px 6px; }
+.foot { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0; border-top: 1px solid var(--a-border-subtle); }
+.av { width: 28px; height: 28px; border-radius: 50%; background: var(--a-primary-subtle); color: var(--a-primary-hover); display: grid; place-items: center; font-weight: 600; font-size: 11px; }
+.foot .who { display: flex; flex-direction: column; line-height: 1.25; }
+.foot .who small { color: var(--a-text-3); font-size: 11px; }
+.foot .ico { margin-left: auto; display: flex; gap: 4px; }
+.foot .ico span { width: 28px; height: 28px; border: 1px solid var(--a-border-subtle); border-radius: 6px; display: grid; place-items: center; }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.phead { display: flex; align-items: center; gap: 12px; padding: 14px 22px 12px; border-bottom: 1px solid var(--a-border-subtle); }
+.crumbs { font-size: 12px; color: var(--a-text-3); display: flex; align-items: center; gap: 4px; }
+.crumbs svg.lucide { width: 12px; height: 12px; }
+.phead h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.015em; }
+.phead .left { display: flex; flex-direction: column; gap: 4px; }
+.phead .acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+.rb { font: inherit; font-size: 13px; font-weight: 500; height: 32px; padding-inline: 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--a-border); background: var(--a-surface); color: var(--a-fg); cursor: default; white-space: nowrap; }
+.rb.pri { background: var(--a-primary); border-color: var(--a-primary); color: #fff; }
+.rb.icon { width: 32px; padding: 0; justify-content: center; }
+.badge { display: inline-flex; align-items: center; height: 20px; padding-inline: 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.b-success { background: hsla(162, 73%, 37%, 0.14); color: var(--a-success-strong); }
+.b-accent { background: hsla(252, 89%, 65%, 0.14); color: var(--a-accent-strong); }
+.b-neutral { background: hsla(217, 55%, 16%, 0.07); color: var(--a-text-2); }
+
+/* inventory pages */
+.muted { color: var(--a-text-3); }
+.link { color: var(--a-primary-hover); font-weight: 500; }
+/* list-page header (ContentLayout, depth <= 2): title + actions on one row */
+.lhead { display: flex; align-items: center; gap: 12px; padding: 18px 24px 6px; }
+.lhead h1, .thead h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.015em; }
+.lhead .acts, .thead .acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+/* deeper pages: back arrow + breadcrumbs, then title row, divider */
+.thead { display: flex; flex-direction: column; gap: 8px; padding: 18px 24px 12px; border-bottom: 1px solid var(--a-border-subtle); }
+.thead .crumbs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--a-text-3); }
+.thead .crumbs svg.lucide { width: 18px; height: 18px; color: var(--a-fg); }
+.thead .crumbs .leaf { color: var(--a-fg); }
+.thead .trow { display: flex; align-items: center; gap: 12px; }
+.ntabs { display: flex; gap: 22px; padding: 0 24px; border-bottom: 1px solid var(--a-border-subtle); }
+.ntabs span { font-size: 13px; font-weight: 500; color: var(--a-text-2); padding: 11px 0 10px; border-bottom: 2px solid transparent; }
+.ntabs span.on { color: var(--a-primary-hover); border-bottom-color: var(--a-primary); }
+.ibody { flex: 1; min-height: 0; padding: 0 24px 20px; display: flex; flex-direction: column; position: relative; }
+.ibody.tabbed { padding-top: 4px; }
+
+/* InventorySummaryBar */
+.sbar { display: flex; border: 1px solid var(--a-border-subtle); border-radius: 6px; margin: 12px 0 8px; }
+.sbar > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 16px; text-align: center; }
+.sbar > i { width: 1px; height: 27px; align-self: center; background: var(--a-border-subtle); }
+.sbar small { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--a-text-2); opacity: .85; }
+.sbar b { font-size: 18px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.sbar span { font-size: 12px; color: var(--a-text-2); opacity: .8; }
+
+/* ResparkGrid */
+.gtb { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.inp { height: 36px; border: 1px solid var(--a-border); border-radius: 6px; display: flex; align-items: center; gap: 6px; padding-inline: 10px; color: var(--a-text-3); font-size: 13px; background: var(--a-surface); white-space: nowrap; overflow: hidden; }
+.inp svg.lucide { width: 16px; height: 16px; color: var(--a-text-2); }
+.inp.sel { color: var(--a-fg); justify-content: space-between; }
+.inp.sel svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.segt { display: inline-flex; border: 1px solid var(--a-border-subtle); border-radius: 8px; padding: 2px; gap: 2px; height: 36px; }
+.segt span { display: inline-flex; align-items: center; padding-inline: 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--a-text-2); }
+.segt span.on { background: var(--a-surface); color: var(--a-fg); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14); }
+.segt.inv span.on { background: var(--a-dark); color: #fff; box-shadow: none; }
+.tcard { border: 1px solid var(--a-border-subtle); border-radius: 8px; overflow: hidden; flex: 1; min-height: 0; position: relative; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; table-layout: fixed; }
+th { text-align: left; font-weight: 500; font-size: 12px; padding: 0 10px; height: 38px; background: var(--a-muted-solid); border-bottom: 1px solid var(--a-border-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--a-text-2); }
+td { padding: 0 10px; height: 46px; border-bottom: 1px solid var(--a-border-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+td.num, th.num { text-align: right; }
+td.c, th.c { padding: 0; text-align: center; }
+tr.new td { background: hsla(183, 100%, 33%, 0.07); }
+.stk { display: flex; flex-direction: column; line-height: 1.3; }
+.stk small { font-size: 11.5px; color: var(--a-text-3); overflow: hidden; text-overflow: ellipsis; }
+.cb { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--a-border); display: inline-block; vertical-align: middle; }
+.kb { color: var(--a-icon-2); display: inline-grid; place-items: center; }
+.chip { display: inline-flex; align-items: center; height: 22px; padding-inline: 8px; border-radius: 6px; border: 1px solid; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.c-success { background: hsla(162, 73%, 37%, 0.10); border-color: hsla(162, 73%, 37%, 0.30); color: var(--a-success-strong); }
+.c-neutral { background: hsla(217, 55%, 16%, 0.08); border-color: var(--a-border); color: var(--a-text-2); }
+.c-error { background: hsla(348, 81%, 48%, 0.08); border-color: hsla(348, 81%, 48%, 0.28); color: var(--a-error-strong); }
+.c-info { background: hsla(212, 90%, 50%, 0.08); border-color: hsla(212, 90%, 50%, 0.28); color: hsl(212 80% 40%); }
+
+/* Drawer primitive: floats 30px in from the edges over a dimmed backdrop */
+.scrim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.30); z-index: 5; animation: fade .2s ease; }
+.drawer { position: absolute; top: 30px; right: 30px; bottom: 30px; background: var(--a-surface); border: 1px solid var(--a-border); border-radius: 8px; box-shadow: -12px 12px 40px rgba(15, 23, 42, 0.22); display: flex; flex-direction: column; z-index: 6; overflow: hidden; animation: slide .25s ease; }
+.drawer.still, .scrim.still { animation: none; }
+@keyframes slide { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.drawer .dh { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 12px; border-bottom: 1px solid var(--a-border-subtle); }
+.drawer .dt { display: flex; align-items: center; gap: 10px; }
+.drawer .dt h3 { margin: 0; flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
+.drawer .dt .x, .drawer .dt .bk { color: var(--a-text-2); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; }
+.drawer .dt .bk svg.lucide { width: 18px; height: 18px; }
+.drawer .db { flex: 1; min-height: 0; padding: 20px; display: flex; flex-direction: column; gap: 20px; position: relative; overflow: hidden; }
+.drawer .db.end { justify-content: flex-end; }
+.drawer .db > * { flex-shrink: 0; }
+.drawer .df { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--a-border-subtle); background: hsla(217, 55%, 16%, 0.02); }
+.fsec { display: flex; flex-direction: column; gap: 12px; }
+.fsec > h4, .h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.fld { display: flex; flex-direction: column; gap: 4px; position: relative; }
+.fld label { font-size: 12px; font-weight: 500; }
+.fld label .req { color: var(--a-error); margin-left: 2px; }
+.fld .desc { font-size: 12px; color: var(--a-text-2); }
+.fld .in { height: 36px; border: 1px solid var(--a-border); border-radius: 6px; display: flex; align-items: center; gap: 6px; padding-inline: 10px; font-size: 13px; font-variant-numeric: tabular-nums; background: var(--a-surface); }
+.fld .in.ph { color: var(--a-text-3); }
+.fld .in.r { justify-content: flex-end; }
+.fld .in.open { border-color: var(--a-primary); box-shadow: 0 0 0 3px hsla(183, 100%, 33%, 0.15); }
+.fld .in.dis { background: var(--a-muted-solid); color: var(--a-text-2); }
+.fld .in .u { color: var(--a-text-3); }
+.fld .in > svg.lucide { margin-left: auto; width: 14px; height: 14px; color: var(--a-icon-2); }
+.fld .ta { height: 60px; border: 1px solid var(--a-border); border-radius: 6px; padding: 8px 10px; font-size: 13px; color: var(--a-text-3); }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.dd { position: absolute; left: 0; right: 0; top: 62px; background: var(--a-surface); border: 1px solid var(--a-border); border-radius: 8px; box-shadow: 0 6px 22px rgba(15, 23, 42, 0.16); padding: 4px; z-index: 5; animation: pop .18s ease; }
+.dd .o { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 5px; }
+.dd .o .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dd .o .tx small { font-size: 12px; color: var(--a-text-3); }
+.dd .o > span:last-child { font-size: 12px; color: var(--a-text-3); }
+.dd .o.hv { background: var(--a-hover); }
+@keyframes pop { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.tog { display: inline-flex; border: 1px solid var(--a-border-subtle); border-radius: 8px; padding: 2px; gap: 2px; }
+.tog span { padding: 5px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--a-text-2); }
+.tog span.on { background: var(--a-dark); color: #fff; }
+
+/* Stepper primitive */
+.stepper { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.stepper .s { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; color: var(--a-text-2); }
+.stepper .s i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--a-border); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--a-text-3); background: var(--a-surface); }
+.stepper .s i svg.lucide { width: 13px; height: 13px; stroke-width: 3; }
+.stepper .s.on { color: var(--a-fg); font-weight: 600; }
+.stepper .s.on i { border-color: var(--a-primary); background: var(--a-primary-subtle); color: var(--a-primary-hover); }
+.stepper .s.done i { border-color: var(--a-primary); background: var(--a-primary); color: #fff; }
+.stepper .ln { width: 24px; height: 1px; background: var(--a-border); }
+
+/* RadioGroup card variant */
+.rcard { display: flex; align-items: flex-start; gap: 12px; border: 1px solid var(--a-border); border-radius: 6px; padding: 12px 16px; }
+.rcard .rd { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--a-border); margin-top: 2px; flex-shrink: 0; }
+.rcard b { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.rcard small { font-size: 12.5px; color: var(--a-text-2); line-height: 1.45; }
+.rcard.on { border-color: var(--a-primary); background: var(--a-primary-subtle); }
+.rcard.on .rd { border: 4.5px solid var(--a-primary); background: #fff; }
+
+/* package picker rows (toggle buttons) */
+.pick { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--a-border); border-radius: 6px; }
+.pick > svg.lucide { width: 18px; height: 18px; color: var(--a-text-3); }
+.pick .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pick .tx b { font-weight: 600; font-size: 13px; }
+.pick .tx b em { font-style: normal; font-weight: 400; color: var(--a-text-3); margin-left: 8px; }
+.pick .tx small { font-size: 12px; color: var(--a-text-2); }
+.pick .w { font-weight: 500; font-variant-numeric: tabular-nums; }
+.pick.on { border-color: var(--a-primary); background: var(--a-primary-subtle); box-shadow: inset 0 0 0 1px var(--a-primary); }
+
+/* Banner, finished good cards, summary box */
+.banner { display: flex; gap: 10px; align-items: flex-start; border: 1px solid hsla(212, 90%, 50%, 0.28); background: hsla(212, 90%, 50%, 0.07); border-radius: 6px; padding: 10px 12px; font-size: 13px; line-height: 1.4; }
+.banner > svg.lucide { color: hsl(212 80% 45%); margin-top: 2px; }
+.banner b { display: block; font-weight: 600; margin-bottom: 2px; }
+.fgc { border: 1px solid var(--a-border); border-radius: 6px; overflow: hidden; }
+.fgc .fh { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--a-muted-solid); }
+.fgc .fh .tg { font-size: 12px; font-weight: 600; color: var(--a-text-2); background: hsla(217, 55%, 16%, 0.08); border-radius: 4px; padding: 2px 8px; }
+.fgc .fh .sm { font-size: 13px; color: var(--a-text-2); font-variant-numeric: tabular-nums; }
+.fgc .fh .tr { margin-left: auto; color: var(--a-error); display: inline-grid; }
+.fgc .fb { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.coll { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--a-text-2); }
+.coll svg.lucide { width: 14px; height: 14px; }
+.sumbox { border: 1px solid var(--a-border); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sumbox .sh { display: flex; align-items: center; justify-content: space-between; }
+.sumbox .sh > span:first-child { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--a-text-3); }
+.sumbox .sr { display: flex; justify-content: space-between; font-size: 13px; }
+.sumbox .sr span:first-child { color: var(--a-text-2); }
+.sumbox .sr span:last-child { font-weight: 500; font-variant-numeric: tabular-nums; }
+.sumbox .sr.rule { border-top: 1px solid var(--a-border-subtle); padding-top: 8px; margin-top: 2px; }
+
+/* buttons */
+.rb { font: inherit; font-size: 13px; font-weight: 500; height: 32px; padding-inline: 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--a-border); background: var(--a-surface); color: var(--a-fg); cursor: default; white-space: nowrap; }
+.rb.out { border-color: hsla(183, 100%, 33%, 0.55); color: var(--a-primary-hover); }
+.rb.pri { background: var(--a-primary); border-color: var(--a-primary); color: #fff; }
+.rb.md { height: 36px; padding-inline: 14px; }
+.rb.dash { border-style: dashed; }
+.rb.danger { color: var(--a-error-strong); border-color: hsla(348, 81%, 48%, 0.4); }
+
+/* detail drawer (DetailSection / DetailField) */
+.dsec { border: 1px solid var(--a-border); border-radius: 8px; padding: 16px 18px; }
+.dsec h4 { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
+.dgrid { display: grid; gap: 14px 24px; }
+.dgrid.c2 { grid-template-columns: 1fr 1fr; }
+.dgrid.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.dgrid .span2 { grid-column: span 2; }
+.df2 { display: flex; flex-direction: column; min-width: 0; }
+.df2 > small { font-size: 11.5px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--a-text-2); }
+.df2 > span { margin-top: 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.fgl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.fgl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--a-border); border-radius: 6px; padding: 8px 12px; }
+.fgl .l, .fgl .r { display: flex; flex-direction: column; }
+.fgl .r { align-items: flex-end; }
+.fgl .l b { font-size: 13px; font-weight: 600; color: var(--a-primary-hover); }
+.fgl small { font-size: 12px; color: var(--a-text-2); }
+.fgl .r span { font-size: 13px; font-weight: 500; }
+
+.toast { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--a-fg); color: #fff; border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-weight: 500; box-shadow: 0 10px 24px rgba(18,35,62,.3); animation: pop2 .3s ease; z-index: 7; }
+.toast svg.lucide { color: hsl(162 73% 55%); }
+@keyframes pop2 { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
+
+/* intro / outro */
+.cover { position: absolute; inset: 0; background: rgba(248, 250, 252, 0.88); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 10; }
+.cover .card { width: 700px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.cover .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-primary-hover); display: flex; align-items: center; gap: 8px; }
+.cover h2 { margin: 0; font-size: 40px; line-height: 1.12; letter-spacing: -0.025em; font-weight: 700; text-wrap: balance; }
+.cover p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--a-text-2); max-width: 620px; }
+.cover .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover .chips code { font-family: var(--mono); font-size: 14px; padding: 5px 10px; border-radius: 6px; background: var(--a-surface); border: 1px solid var(--a-border); }
+.cover .cta { display: flex; gap: 10px; margin-top: 8px; }
+.cover .go { font: inherit; font-size: 15px; font-weight: 600; height: 44px; padding-inline: 20px; border-radius: 8px; border: 0; background: var(--a-primary); color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.cover .go.sec { background: var(--a-surface); color: var(--a-fg); border: 1px solid var(--a-border); }
+.cover .go:hover { background: var(--a-primary-hover); }
+.cover .go.sec:hover { background: var(--a-muted-solid); }
+.cover .go svg.lucide { width: 18px; height: 18px; }
+.cover .go:focus-visible { outline: 3px solid var(--a-primary); outline-offset: 2px; }
+
+/* ================= walkthrough-specific ================= */
+/* Section cards and two-up form grids */
+.scroll { flex: 1; min-height: 0; overflow: hidden; padding: 16px 24px 20px; display: flex; flex-direction: column; gap: 16px; position: relative; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.scard { border: 1px solid var(--a-border); border-radius: 8px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; background: var(--a-surface); }
+.scard > h4 { margin: 0; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.scard > h4 .acts { margin-left: auto; display: flex; gap: 8px; }
+.scard .fld .in { height: 34px; }
+.vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
+.tbl { border: 1px solid var(--a-border-subtle); border-radius: 8px; overflow: hidden; }
+.tbl td { height: 42px; }
+.empty { padding: 14px; color: var(--a-text-3); font-size: 12.5px; text-align: center; }
+/* Chip-styled select (status) */
+.ssel { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; border: 1px solid; }
+.ssel svg.lucide { width: 14px; height: 14px; }
+.ssel.warn { background: hsla(38, 92%, 50%, 0.12); border-color: hsla(38, 92%, 45%, 0.35); color: hsl(32 85% 34%); }
+.ssel.info { background: hsla(212, 90%, 50%, 0.10); border-color: hsla(212, 90%, 50%, 0.30); color: hsl(212 80% 38%); }
+.c-warn { background: hsla(38, 92%, 50%, 0.12); border-color: hsla(38, 92%, 45%, 0.35); color: hsl(32 85% 34%); }
+/* Modal dialog */
+.mscrim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.36); z-index: 8; animation: fade .2s ease; }
+.modal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--a-surface); border-radius: 10px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3); z-index: 9; display: flex; flex-direction: column; animation: mpop .22s ease; }
+.modal.still, .mscrim.still { animation: none; }
+@keyframes mpop { from { opacity: 0; transform: translate(-50%, -47%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+.modal .mh { display: flex; align-items: center; gap: 10px; padding: 16px 20px 6px; }
+.modal .mh h3 { margin: 0; flex: 1; font-size: 17px; font-weight: 600; }
+.modal .mh .x { color: var(--a-text-2); display: inline-grid; }
+.modal .mb { padding: 8px 20px 16px; display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; line-height: 1.5; color: var(--a-text-2); }
+.modal .mf { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; }
+/* Popover menu */
+.menu { position: absolute; background: var(--a-surface); border: 1px solid var(--a-border); border-radius: 8px; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.18); padding: 4px; z-index: 6; min-width: 150px; animation: pop .18s ease; }
+.menu .o { padding: 7px 10px; border-radius: 5px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.menu .o.hv { background: var(--a-hover); }
+.menu .o.dis { color: var(--a-text-3); }
+.rb.txt { border-color: transparent; background: transparent; color: var(--a-primary-hover); }
+.rb.dis { opacity: .45; }
+.prog { height: 6px; border-radius: 3px; background: var(--a-hover); overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--a-primary); border-radius: 3px; }
+.mini { font-size: 12px; color: var(--a-text-3); }
+.numbox { display: inline-flex; align-items: center; justify-content: space-between; width: 64px; height: 30px; border: 1px solid var(--a-border); border-radius: 6px; padding: 0 6px 0 10px; font-weight: 600; margin: 0 4px; }
+.numbox svg.lucide { width: 12px; height: 12px; color: var(--a-icon-2); }
+table.ed td { height: 46px; }
+table.ed td .in { height: 32px; border: 1px solid var(--a-border); border-radius: 6px; display: flex; align-items: center; gap: 6px; padding-inline: 8px; font-size: 12.5px; }
+table.ed td .in > svg.lucide { margin-left: auto; width: 13px; height: 13px; color: var(--a-icon-2); }
+.chip svg.lucide { width: 12px; height: 12px; }
+
+/* org-mode bookings additions */
+.ysw { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 2px 6px; border-radius: 6px; line-height: 1.25; }
+.ysw .nm { display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; }
+.ysw .nm svg.lucide { width: 14px; height: 14px; color: var(--a-text-2); }
+.ysw small { font-size: 12px; color: var(--a-text-2); }
+.ypop { position: absolute; left: 10px; top: 56px; width: 236px; background: var(--a-surface); border: 1px solid var(--a-border); border-radius: 8px; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.18); padding: 6px; z-index: 6; animation: pop .18s ease; display: flex; flex-direction: column; gap: 2px; }
+.ypop .inp { height: 32px; margin-bottom: 4px; }
+.ypop .o { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 5px; font-size: 13px; }
+.ypop .o svg.lucide { width: 14px; height: 14px; color: var(--a-icon-2); }
+.ypop .o.hv { background: var(--a-hover); font-weight: 500; }
+.ypop .o .ck { margin-left: auto; color: var(--a-primary-hover); }
+.cbx { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--a-border); display: inline-grid; place-items: center; flex-shrink: 0; }
+.cbx.on { background: var(--a-primary); border-color: var(--a-primary); color: #fff; }
+.cbx svg.lucide { width: 11px !important; height: 11px !important; stroke-width: 3; color: #fff; }
+.yrow { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ysel { height: 30px; border: 1px solid var(--a-border); border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; padding-inline: 8px; font-size: 12.5px; background: var(--a-surface); width: 130px; justify-content: space-between; }
+.ysel svg.lucide { width: 13px; height: 13px; color: var(--a-icon-2); }
+.ysel.open { border-color: var(--a-primary); box-shadow: 0 0 0 3px hsla(183, 100%, 33%, 0.15); }
+.ysel.dis { background: var(--a-muted-solid); color: var(--a-text-2); }
+tr.lock td { opacity: .6; color: var(--a-text-2); }
+.float { position: absolute; z-index: 6; }
+.ttp { position: absolute; z-index: 6; max-width: 300px; background: hsl(217 45% 14%); color: #fff; font-size: 12px; line-height: 1.4; padding: 7px 10px; border-radius: 6px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25); animation: pop .18s ease; }
+.sub2 { font-size: 13px; color: var(--a-text-2); }
+.drawer.wide { left: 230px; }
+.chdr { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <div class="brand" id="brand"></div>
+    <div class="tag">Interactive demo · Web console</div>
+  </div>
+
+  <div class="frame">
+    <div class="bar">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="url"><i data-lucide="lock"></i><span id="url">app.respark.com</span></div>
+      <div style="width:42px"></div>
+      <div class="progress" id="progress"></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="canvas" id="canvas"></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+  </div>
+
+  <div class="caption" id="caption" aria-live="polite"></div>
+
+  <div class="controls">
+    <button class="btn" id="back" type="button"><i data-lucide="arrow-left"></i>Back</button>
+    <div class="pips" id="pips" role="tablist" aria-label="Demo steps"></div>
+    <span class="count" id="count"></span>
+    <button class="btn primary" id="next" type="button">Next<i data-lucide="arrow-right"></i></button>
+  </div>
+  <div class="hint">Click the pulsing dot, or use <kbd>←</kbd> <kbd>→</kbd></div>
+</div>
+
+<script>
+(() => {
+  const W = 1440, H = 820;
+  const MARK = '<svg class="mark" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M152.38 13.33C171.29 13.33 186.67 28.71 186.67 47.62V152.38C186.67 171.29 171.29 186.67 152.38 186.67H47.62C28.71 186.67 13.33 171.29 13.33 152.38V47.62C13.33 28.71 28.71 13.33 47.62 13.33H152.38ZM152.38 0H47.62C21.32 0 0 21.32 0 47.62V152.38C0 178.68 21.32 200 47.62 200H152.38C178.68 200 200 178.68 200 152.38V47.62C200 21.32 178.68 0 152.38 0Z" fill="#00C9D4"/><path d="M93.39 62.1C89.98 59.66 84.7 58.7 80.99 58.69L26.11 58.74L44.28 71.71H82.53C83.21 71.71 83.79 71.96 84.24 72.29C85.21 72.98 85.5 74.27 84.5 75.67L72.84 92.1L84.25 100.24L96.2 83.46C101.27 76.35 101.05 67.54 93.42 62.1L93.4 62.08Z" fill="currentColor"/><path d="M49.21 102.91C53.53 102.91 58.53 105.26 61.64 107.48L107.62 140.38H84.65L52.58 117.49C52.03 117.05 51.38 116.94 50.8 116.94C49.57 116.94 48.56 117.84 48.56 119.62L48.53 140.38H34.11V119.16C34.11 110.16 39.55 102.91 49.19 102.91Z" fill="currentColor"/><path d="M166.27 115.45V103.76C166.27 96.91 164.14 91.42 159.86 87.3C155.58 83.18 149.91 81.1 142.82 81.1H133.49C128.74 81.1 124.57 82.06 120.95 83.97C117.32 85.88 114.54 88.56 112.55 92.02C110.56 95.49 109.58 99.5 109.58 104.01V119.65C109.58 123.94 110.56 127.7 112.55 130.98C114.54 134.26 117.3 136.82 120.92 138.62C124.55 140.39 128.72 141.3 133.46 141.3H142.32C149.41 141.3 155.11 139.5 159.47 135.92C163.83 132.34 166.02 127.59 166.02 121.67H152.85C152.85 124.15 151.9 126.15 149.99 127.68C148.08 129.18 145.57 129.95 142.46 129.95H133.49C130.3 129.95 127.76 128.99 125.85 127.14C123.94 125.26 122.99 122.77 122.99 119.66V115.46H166.27ZM122.72 105.4V104.34C122.72 100.76 123.7 97.84 125.69 95.63C127.65 93.42 130.24 92.3 133.43 92.3H142.89C145.94 92.3 148.37 93.36 150.25 95.47C152.13 97.57 153.06 100.36 153.06 103.77V105.41H122.71Z" fill="currentColor"/></svg>';
+  document.getElementById('brand').innerHTML = MARK + '<span>ReSpark</span>';
+
+  const ic = (n, extra = '') => `<i data-lucide="${n}" ${extra}></i>`;
+
+
+  // Sample data (illustrative). One organization with three yards; one export
+  // booking shared by North Yard and South Yard. Every name and number is made up.
+  const ORG = 'Coastal Metals';
+  const YARDS = ['North Yard', 'South Yard', 'Harbor Yard'];
+  const BK = {
+    no: 4412, carrier: 'HLCU-LGB-7718204', ref: 'CM-EXP-0611', line: 'Coral Line Shipping', fwd: 'Bayside Forwarding', inco: 'CIF', term: 'Pier T Terminal',
+    vessel: 'MV Coral Horizon', voy: '051W', pol: 'Long Beach (USLGB)', pod: 'Busan (KRPUS)', origin: 'Long Beach', dest: 'Busan New Port',
+    type: "40' High Cube Container", n: 4, tz: 'America/Los_Angeles',
+  };
+  const DATES = [
+    ['ERD', '12/18/2026'], ['CY Cut-off', '12/22/2026 05:00 PM', true],
+    ['SI Cut-off', '12/21/2026 12:00 PM', true], ['ETD', '12/26/2026'],
+    ['ETA', '01/11/2027'], ['VGM Cut-off', '12/21/2026 05:00 PM', true],
+    ['Empty Release Date', '12/15/2026'],
+  ];
+  // Containers: [number, yard, status]
+  const CTRS = [['HLCU7234561', 'North Yard', 'Picked Up'], ['HLCU7234578', 'North Yard', 'Assigned'], ['HLCU7234585', 'South Yard', 'Assigned'], ['HLCU7234592', 'South Yard', 'Assigned']];
+  const OBT = { so: 'SO-2291', seal: 'SL-882140', cust: 'Hanbit Steel Co.', obt: '51231', gross: '58,420 lbs', tare: '8,750 lbs', net: '49,670 lbs' };
+  const LIST = [
+    { no: 4411, yard: 'North Yard', st: 'Confirmed', c: 'info', bn: 'MSKU-OAK-552810', line: 'Coral Line Shipping', v: 'MV Harbor Crest', pol: 'USOAK', pod: 'VNSGN', etd: '12/19/2026', type: "40' Container", k: '4/4', so: 'SO-2284', obt: '51208' },
+    { no: 4410, yard: 'North Yard, South Yard', st: 'In Progress', c: 'info', bn: 'CMAU-LGB-330194', line: 'Westward Ocean Lines', v: 'MV Pacific Lantern', pol: 'USLGB', pod: 'INNSA', etd: '12/17/2026', type: "40' High Cube Container", k: '6/6', so: 'SO-2279', obt: '51196' },
+    { no: 4409, yard: 'Harbor Yard', st: 'At Port', c: 'info', bn: 'HLCU-LGB-7711952', line: 'Coral Line Shipping', v: 'MV Coral Meridian', pol: 'USLGB', pod: 'TWKHH', etd: '12/16/2026', type: "20' Container", k: '8/8', so: 'SO-2270', obt: '51177' },
+    { no: 4408, yard: 'South Yard', st: 'Rolled', c: 'warn', bn: 'ONEU-SEA-218877', line: 'Westward Ocean Lines', v: 'MV Northern Tide', pol: 'USSEA', pod: 'JPYOK', etd: '12/29/2026', type: "40' Container", k: '3/5', so: 'SO-2266', obt: '51150' },
+    { no: 4407, yard: 'Harbor Yard, North Yard', st: 'Sailed', c: 'info', bn: 'MSKU-OAK-549331', line: 'Coral Line Shipping', v: 'MV Harbor Crest', pol: 'USOAK', pod: 'MYPKG', etd: '12/08/2026', type: "40' High Cube Container", k: '5/5', so: 'SO-2251', obt: '51102' },
+    { no: 4406, yard: 'South Yard', st: 'Pending', c: 'warn', bn: '—', line: 'Bayside Container Line', v: 'MV Silver Wake', pol: 'USLGB', pod: 'THLCH', etd: '01/03/2027', type: "20' Container", k: '0/6', so: '—', obt: '—' },
+  ];
+  const SOS = [
+    { no: 'SO-2291', yards: 'North Yard, South Yard', cust: 'Hanbit Steel Co.', co: 'HB-7781', eff: '12/01/2026', exp: '01/31/2027', mat: 'HMS 1&2 80/20 · $318.00/t', ful: '0%', rem: '1,000 t' },
+    { no: 'SO-2288', yards: 'North Yard', cust: 'Saigon Alloy Trading', co: 'SA-2204', eff: '11/20/2026', exp: '01/15/2027', mat: 'Shredded Steel · $331.00/t', ful: '35%', rem: '650 t' },
+    { no: 'SO-2283', yards: 'South Yard', cust: 'Kaohsiung Metal Works', co: 'KM-0917', eff: '11/12/2026', exp: '12/31/2026', mat: 'P&S 5ft · $342.00/t', ful: '60%', rem: '400 t' },
+  ];
+  const APPTS = [
+    { no: 1208, yard: 'North Yard', title: 'Empty pickup – Booking 4412', st: 'Open', type: 'Outbound', d: 'Dec 16, 2026', t: '8:00 AM - 9:00 AM', cust: 'Hanbit Steel Co.', sub: 'SO: 2291', car: 'Bayside Drayage', drv: 'M. Ortiz' },
+    { no: 1207, yard: 'South Yard', title: 'Container drop – Booking 4412', st: 'Open', type: 'Outbound', d: 'Dec 16, 2026', t: '10:30 AM - 11:30 AM', cust: 'Hanbit Steel Co.', sub: 'SO: 2291', car: 'Bayside Drayage', drv: 'K. Lee' },
+    { no: 1206, yard: 'Harbor Yard', title: 'Inbound – peddler run', st: 'Open', type: 'Inbound', d: 'Dec 15, 2026', t: '1:00 PM - 2:00 PM', cust: 'Delta Salvage', sub: 'PO: 1870', car: 'Delta Salvage', drv: 'R. Diaz' },
+    { no: 1205, yard: 'North Yard', title: 'Loaded containers to port', st: 'Complete', type: 'Outbound', d: 'Dec 14, 2026', t: '7:00 AM - 8:00 AM', cust: 'Saigon Alloy Trading', sub: 'SO: 2288', car: 'Pier Line Trucking', drv: 'J. Shaw' },
+    { no: 1204, yard: 'South Yard', title: 'Inbound – industrial account', st: 'Complete', type: 'Inbound', d: 'Dec 14, 2026', t: '9:00 AM - 10:00 AM', cust: 'Westline Fabrication', sub: 'PO: 1866', car: 'Westline Fabrication', drv: 'T. Banks' },
+  ];
+
+  // ---------- steps ----------
+  const LB = '/app/logistics/bookings';
+  const OB = '/app/sales/outbound-tickets/' + OBT.obt;
+  const STEPS = [
+    { view: 'list', cover: 'intro', url: LB },
+    { view: 'list', ypop: true, t: '#opt-org', place: 'right', url: LB,
+      tip: 'Open the yard switcher and pick your organization, listed first as <b>' + ORG + ' Org</b>. Organization mode shows every yard you’re assigned to in one place.' },
+    { view: 'list', t: '#f-yards', place: 'bottom', url: LB,
+      tip: 'Under <b>Logistics</b>, <b>Bookings</b> now lists bookings from all your yards. The <b>Yard</b> column shows which yard each one belongs to, and the <b>Yards</b> filter narrows the list.' },
+    { view: 'list', t: '#btn-new', place: 'left', url: LB,
+      tip: 'Click <b>New Booking</b>.' },
+    { view: 'form', page: 'top', yardsOpen: true, t: '#fld-yards', place: 'right', url: LB + '/new',
+      tip: 'Pick two <b>Yards</b>. Pick one and it’s that yard’s booking. Pick several to share one vessel booking across yards, instead of making a separate booking for each.' },
+    { view: 'form', page: 'mid', t: '#fld-cy', place: 'right', url: LB + '/new',
+      tip: '<b>CY Cut-off</b> now takes a time as well as a date, and so do <b>SI Cut-off</b> and <b>VGM Cut-off</b>. The hint underneath shows the clock it uses: the <b>Port of Loading</b> time zone. Then click <b>Create Booking</b>.' },
+    { view: 'edit', yselOpen: true, t: '#ysel-open', place: 'right', url: LB + '/' + BK.no + '/edit',
+      tip: 'On a shared booking each container row has a <b>Yard</b>. Click <b>Edit</b> and set a yard for each container, so each yard knows which ones it’s loading.' },
+    { view: 'obt', yardMode: 'North Yard', t: '#fld-booking', place: 'right', url: OB,
+      tip: 'Now open an outbound ticket at <b>North Yard</b>. Under <b>Transportation Info</b>, the <b>Booking</b> dropdown only offers bookings that include North Yard. Pick the booking, then pick one of North Yard’s containers in <b>Container #</b>.' },
+    { view: 'edit', linked: true, lockTip: true, t: '#ysel-lock', place: 'top', url: LB + '/' + BK.no + '/edit',
+      tip: 'Back on the booking, that container now shows the ticket’s <b>SO #</b> and <b>OBT #</b>, and its <b>Yard</b> is locked: an outbound ticket links it.' },
+    { view: 'view', yardMode: 'South Yard', linked: true, rowTip: true, t: '#row-locked', place: 'top', url: LB + '/' + BK.no,
+      tip: 'Each yard only works its own containers. From <b>South Yard</b>, North Yard’s rows are greyed out, and their <b>SO #</b> and <b>OBT #</b> show as plain text.' },
+    { view: 'view', linked: true, drawer: true, t: '#btn-link1', place: 'top', url: LB + '/' + BK.no,
+      tip: 'Back in organization mode, <b>Link Sales Order</b> opens a drawer. A sales order can only link to a booking that shares a yard with it. Click <b>Link</b> on the export order.' },
+    { view: 'appts', t: '#f-ayard', place: 'right', url: '/app/logistics/appointments',
+      tip: 'Under <b>Logistics → Appointments</b>, switch to the <b>List View</b> and filter by <b>Yard</b>. You can also filter by <b>Status</b>, <b>Type</b> and <b>Date</b>, and you pick the yard when you create an appointment.' },
+    { view: 'appts', cover: 'outro', url: '/app/logistics/appointments' },
+  ];
+
+  // ---------- pages ----------
+  const LTABS = ['Bookings', 'Appointments', 'Freight Lanes', 'Container Tracking', 'Railcars'];
+  const ST_ICON = { Pending: 'hourglass', Confirmed: 'circle-check', 'In Progress': 'loader', 'At Port': 'anchor', Sailed: 'ship' };
+  const ssel = (st) => `<span class="ssel ${st === 'Pending' || st === 'Rolled' ? 'warn' : 'info'}" aria-label="Booking status">${ic(ST_ICON[st] || 'circle')}${st}${ic('chevron-down')}</span>`;
+  const CT_CHIP = { Assigned: 'neutral', 'Picked Up': 'info', Loaded: 'warn', 'Gated In': 'success', 'On Vessel': 'success' };
+  const tabs = on => `<div class="ntabs">${LTABS.map(t => `<span${t === on ? ' class="on"' : ''}>${t}</span>`).join('')}</div>`;
+
+  function list() {
+    const rows = LIST.map(b => `<tr><td><span class="link">${b.no}</span></td><td>${b.yard}</td><td>${chip(b.st, b.c)}</td><td>${b.bn}</td><td>${b.line}</td><td>${b.v}</td><td>${b.pol}</td><td>${b.pod}</td><td>${b.etd}</td><td>${b.type}</td><td>${b.k}</td><td>${b.so}</td><td>${b.obt}</td></tr>`).join('');
+    return `<main class="main"><div class="lhead"><h1>Logistics</h1></div>${tabs('Bookings')}
+      <div class="ibody tabbed">
+        <div class="gtb" style="margin-top:12px"><div class="inp" style="width:280px">${ic('search')}Search bookings…</div>
+          <div class="inp sel" style="width:150px" id="f-yards">Yards${ic('chevron-down')}</div><div class="inp sel" style="width:180px">Status: 6 selected${ic('chevron-down')}</div>
+          <div style="margin-left:auto"><span class="rb pri" id="btn-new">${ic('plus')}New Booking</span></div></div>
+        <div class="tcard"><table><thead><tr><th style="width:6.5%">Booking #</th><th style="width:11.5%">Yard</th><th style="width:8%">Status</th><th style="width:10.5%">Booking Number</th><th style="width:10%">Shipping Line</th><th style="width:9%">Vessel</th><th style="width:5%">POL</th><th style="width:5%">POD</th><th style="width:7%">ETD</th><th style="width:11%">Container Type</th><th style="width:6%"># Containers</th><th style="width:5.5%">SO #</th><th style="width:5%">OBT #</th></tr></thead><tbody>${rows}</tbody></table></div>
+      </div></main>`;
+  }
+
+  const head = (crumbs, title, side, acts, sub = '') => `<div class="thead"><div class="crumbs">${ic('arrow-left')}${crumbs.map((c, i) => `<span${i === crumbs.length - 1 ? ' class="leaf"' : ''}>${c}</span>`).join('<span>/</span>')}</div>
+      <div class="trow"><h1>${title}</h1>${side}<div class="acts">${acts}</div></div>${sub}</div>`;
+
+  function form(s) {
+    const top = s.page === 'top';
+    const yd = s.yardsOpen ? `<div class="dd">${YARDS.map((y, i) => `<div class="o${i === 1 ? ' hv' : ''}"><span class="cbx${i < 2 ? ' on' : ''}">${i < 2 ? ic('check') : ''}</span><div class="tx">${y}</div></div>`).join('')}</div>` : '';
+    const yards = `<div class="yrow"><div class="fld" id="fld-yards"><label>Yards<span class="req">*</span></label>${box('North Yard, South Yard', { icon: 'chevron-down', open: s.yardsOpen })}<span class="desc">Pick several to share this booking across yards.</span>${yd}</div><div></div></div>`;
+    const info = `<div class="scard"><h4>Booking Information</h4><div class="g2">
+        ${fld('Booking Number (Carrier)', box(BK.carrier))}${fld('Reference Number', box(BK.ref))}
+        ${fld('Shipping Line', box(BK.line, { icon: 'chevron-down' }))}${fld('Forwarder / NVOCC', box(BK.fwd, { icon: 'chevron-down' }))}
+        ${fld('Incoterm', box(BK.inco, { icon: 'chevron-down' }))}${fld('Yard / Terminal', box(BK.term, { icon: 'chevron-down' }))}</div></div>`;
+    const vessel = `<div class="scard"><h4>Vessel &amp; Ports</h4><div class="g2">
+        ${fld('Vessel', box(BK.vessel))}${fld('Voyage', box(BK.voy))}
+        ${fld('Port of Loading (POL)', box(BK.pol, { icon: 'chevron-down' }))}${fld('Port of Discharge (POD)', box(BK.pod, { icon: 'chevron-down' }))}
+        ${fld('Port of Origin', box(BK.origin))}${fld('Port of Destination', box(BK.dest))}</div></div>`;
+    const dates = `<div class="scard"><h4>Dates &amp; Cutoffs</h4><div class="g2">${DATES.map(([l, v, cut]) => fld(l, box(v, { icon: 'calendar' }), { desc: cut ? `Port of Loading time zone (${BK.tz})` : '', id: l === 'CY Cut-off' ? 'fld-cy' : '' })).join('')}</div></div>`;
+    const exp = `<div class="scard"><h4>Export Details</h4><div class="g2">
+        ${fld('Service Contract #', box('SC-26-0419'))}${fld('AES ITN', box('X20261214004418'))}
+        ${fld('Free Time at Origin (demurrage)', box('7 days'))}${fld('Free Time at Destination (detention)', box('14 days'))}</div></div>`;
+    const acts = `<span class="rb pri" id="btn-create">${ic('save')}Create Booking</span><span class="rb txt">Cancel</span>`;
+    return `<main class="main">${head(['Bookings', 'New'], 'New Booking', ssel('Pending'), acts)}
+      <div class="scroll">${top ? `${yards}<div class="pair">${info}${vessel}</div>` : `<div class="pair">${dates}${exp}</div>`}</div></main>`;
+  }
+
+  // Containers table. In edit mode each row has a Yard picker; in yard mode
+  // the rows another yard works are muted.
+  function ctrTable(s) {
+    const edit = s.view === 'edit';
+    const cols = ['Container #', 'Container Type', 'Status', 'Yard', 'SO #', 'Seal #', 'Customer', 'OBT #', 'OBT Gross Weight', 'Tare', 'Net', 'VGM'];
+    const w = [10.5, 14, 9, 11, 6.5, 7.5, 11, 5.5, 8.5, 6.5, 6.5, 7];
+    const rows = CTRS.map(([n, yard, st], i) => {
+      const lk = s.linked && i === 0;
+      const locked = s.yardMode && yard !== s.yardMode;
+      let yc;
+      if (edit) {
+        const id = s.yselOpen && i === 2 ? ' id="ysel-open"' : lk ? ' id="ysel-lock"' : '';
+        yc = `<span class="ysel${s.yselOpen && i === 2 ? ' open' : ''}${lk ? ' dis' : ''}"${id}>${yard}${ic('chevron-down')}</span>`;
+      } else yc = yard;
+      const stc = `<span class="chip c-${CT_CHIP[st]}">${st}</span>`;
+      const so = lk ? (locked ? OBT.so : `<span class="link">${OBT.so}</span>`) : '—';
+      const ob = lk ? (locked ? OBT.obt : `<span class="link">${OBT.obt}</span>`) : '—';
+      return `<tr${locked ? ' class="lock"' : ''}${locked && i === 0 ? ' id="row-locked"' : ''}><td>${n}</td><td>${BK.type}</td><td>${stc}</td><td style="overflow:visible">${yc}</td><td>${so}</td><td>${lk ? OBT.seal : '—'}</td><td>${lk ? OBT.cust : '—'}</td><td>${ob}</td><td>${lk ? OBT.gross : '—'}</td><td>${lk ? OBT.tare : '—'}</td><td>${lk ? OBT.net : '—'}</td><td>${lk ? OBT.gross : '—'}</td></tr>`;
+    }).join('');
+    return `<table class="${edit ? 'ed' : ''}"><thead><tr>${cols.map((c, i) => `<th style="width:${w[i]}%">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function view(s) {
+    const edit = s.view === 'edit';
+    const n = CTRS.length;
+    const acts = edit ? `<span class="rb pri">${ic('save')}Save Changes</span><span class="rb txt">Cancel</span>`
+      : `<span class="rb">${ic('printer')}Print</span><span class="rb">${ic('pencil')}Edit</span><span class="rb pri">Mark as In Progress</span><span class="rb">Roll Booking</span><span class="rb">Revert to Pending</span><span class="rb danger">Void Booking</span>`;
+    const title = edit ? `Edit Booking ${BK.no}` : `Booking ${BK.no}`;
+    const side = `<span class="mini">${BK.carrier}</span>` + ssel('Confirmed');
+    const sub = `<div class="sub2" id="hdr-yards">Yards: North Yard, South Yard</div>`;
+    const soRows = s.drawer ? '<div class="empty">No linked sales orders yet.</div>'
+      : `<table><thead><tr><th>SO #</th><th>Yard</th><th>OBT #</th><th>Consignee</th><th>Notify Party</th><th>PSI Required</th><th>Link</th><th style="width:10%">Actions</th></tr></thead><tbody><tr><td>${s.yardMode ? OBT.so : `<span class="link">${OBT.so}</span>`}</td><td>North Yard, South Yard</td><td>${OBT.obt}</td><td>${OBT.cust}</td><td>${OBT.cust}</td><td>No</td><td>${chip('Direct', 'neutral')}</td><td><span class="rb txt" style="height:26px;padding:0">Unlink</span></td></tr></tbody></table>`;
+    const soSec = `<div class="scard"><h4>Linked Sales Orders<span class="acts"><span class="rb out" id="btn-linkso">${ic('link')}Link Sales Order</span></span></h4><div class="tbl">${soRows}</div></div>`;
+    const ctrSec = `<div class="scard" id="ctr-table"><h4>Containers · ${BK.type}</h4><div class="prog" style="width:380px"><i style="width:${n / BK.n * 100}%"></i></div><span class="mini">${n} of ${BK.n} containers assigned</span>
+        <div class="tbl" style="overflow:visible">${ctrTable(s)}</div>${edit ? `<div style="display:flex;align-items:center;gap:12px"><span class="rb dash">${ic('plus')}Add Container</span><span class="mini">${n} of ${BK.n} containers added</span></div>` : ''}</div>`;
+    const body = edit ? ctrSec : `${soSec}${ctrSec}`;
+    let floats = '';
+    if (s.yselOpen) floats += `<div class="dd float" data-anchor="#ysel-open" style="width:150px;top:auto;right:auto">${['—', 'North Yard', 'South Yard'].map(o => `<div class="o${o === 'South Yard' ? ' hv' : ''}"><div class="tx">${o}</div></div>`).join('')}</div>`;
+    if (s.lockTip) floats += `<div class="ttp" data-anchor="#ysel-lock">An outbound ticket links this container, so its yard is fixed.</div>`;
+    if (s.rowTip) floats += `<div class="ttp" data-anchor="#row-locked" data-dx="40">Only North Yard can edit this container. Switch to North Yard or organization mode to edit it.</div>`;
+    const drawer = s.drawer ? linkDrawer() : '';
+    return `<main class="main">${head(['Bookings', String(BK.no)], title, side, acts, sub)}
+      <div class="scroll" id="scroll">${body}</div>
+      ${s.toast ? `<div class="toast">${ic('circle-check')}${s.toast}</div>` : ''}${floats}${drawer}</main>`;
+  }
+
+  function linkDrawer() {
+    const rows = SOS.map((r, i) => `<tr><td><span class="rb out" style="height:26px"${i === 0 ? ' id="btn-link1"' : ''}>Link</span></td><td>${r.yards}</td><td><span class="link">${r.no}</span></td><td>${chip('Export', 'info')}</td><td><div class="stk"><span>${r.cust}</span><small>${r.co}</small></div></td><td>${r.eff}</td><td>${r.exp}</td><td>${r.mat}</td><td>${r.ful}</td><td>${r.rem}</td></tr>`).join('');
+    return `<div class="scrim"></div><div class="drawer wide"><div class="dh"><div class="dt"><h3>Link Sales Order</h3><span class="x">${ic('x')}</span></div>
+      <span class="mini" style="font-size:13px;color:var(--a-text-2)">Only export sales orders can be linked. Linking copies the order's export terms onto the booking when the booking's are empty. If both sides have values that conflict, the link is refused.</span></div>
+      <div class="db" style="gap:0"><div class="gtb"><div class="inp" style="width:260px">${ic('search')}Search sales orders</div><div class="inp sel" style="width:140px">Yards${ic('chevron-down')}</div><div class="inp sel" style="width:170px">All contracts${ic('chevron-down')}</div></div>
+      <div class="tcard" style="flex:none"><table><thead><tr><th style="width:8%"></th><th style="width:15%">Yards</th><th style="width:8%">SO #</th><th style="width:8%">Type</th><th style="width:15%">Customer / Cust Order</th><th style="width:8.5%">Eff. Date</th><th style="width:8.5%">Exp. Date</th><th style="width:15%">Materials / Price</th><th style="width:7.5%">Fulfillment</th><th style="width:6.5%">Remain</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+  }
+
+  function appts() {
+    const rows = APPTS.map(a => `<tr><td><span class="link">${a.no}</span></td><td>${a.yard}</td><td>${a.title}</td><td>${chip(a.st, a.st === 'Open' ? 'info' : 'success')}</td><td>${a.type}</td><td><div class="stk"><span>${a.d}</span><small>${a.t}</small></div></td><td><div class="stk"><span>${a.cust}</span><small>${a.sub}</small></div></td><td>${a.car}</td><td>${a.drv}</td></tr>`).join('');
+    return `<main class="main"><div class="lhead"><h1>Logistics</h1></div>${tabs('Appointments')}
+      <div class="ibody tabbed">
+        <div class="chdr"><div class="inp sel" style="width:150px">List View${ic('chevron-down')}</div><span class="rb">Today</span><div class="inp" style="width:220px">${ic('search')}Search...</div><span class="rb icon">${ic('refresh-cw')}</span>
+          <div style="margin-left:auto"><span class="rb pri">${ic('plus')}Create Appointment</span></div></div>
+        <div class="gtb"><div class="inp sel" style="width:140px" id="f-ayard">Yards${ic('chevron-down')}</div><div class="inp sel" style="width:130px">Status${ic('chevron-down')}</div><div class="inp sel" style="width:130px">Type${ic('chevron-down')}</div><div class="inp sel" style="width:240px">${ic('calendar')}06/14/2026 – 06/14/2027</div></div>
+        <div class="tcard"><table><thead><tr><th style="width:9%">Appointment #</th><th style="width:10%">Yard</th><th style="width:18%">Title</th><th style="width:8%">Status</th><th style="width:8%">Type</th><th style="width:13%">Date &amp; Time</th><th style="width:14%">Customer</th><th style="width:11%">Carrier</th><th style="width:9%">Driver</th></tr></thead><tbody>${rows}</tbody></table></div>
+      </div></main>`;
+  }
+
+
+  // Outbound ticket, Transportation Info section (OutboundTicketContainer + BookingFormArea).
+  function obtPage(s) {
+    const opts = LIST.filter(b => b.yard.includes('North Yard') && ['Pending', 'Confirmed', 'In Progress', 'Rolled'].includes(b.st)).map(b => [b.no, b.bn]);
+    opts.unshift([BK.no, BK.carrier]);
+    const dd = `<div class="dd">${opts.map(([n, bn], i) => `<div class="o${i === 0 ? ' hv' : ''}"><div class="tx">${n} — ${bn}</div></div>`).join('')}</div>`;
+    const row1 = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${fld('Carrier', box('Bayside Drayage', { icon: 'chevron-down' }))}${fld('Driver Name', box('M. Ortiz'))}${fld('FOB/INCO', box('CIF', { icon: 'chevron-down' }))}</div>`;
+    const row2 = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${fld('Truck #', box('T-118'))}${fld('Trailer #', box('CH-4471'))}<div></div></div>`;
+    const row3 = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">${fld('Booking', box(BK.no + ' — ' + BK.carrier, { icon: 'chevron-down', open: true }), { id: 'fld-booking', after: dd })}${fld('Container #', box('Select or type a container number', { ph: true, icon: 'chevron-down' }))}${fld('Seal #', box(OBT.seal))}</div>`;
+    return `<main class="main">${head(['Outbound Tickets', '#' + OBT.obt], 'Outbound Ticket #' + OBT.obt, '', '')}
+      <div class="scroll"><div class="scard"><h4>Transportation Info</h4><div style="display:flex;flex-direction:column;gap:14px">${row1}${row2}${row3}</div></div></div></main>`;
+  }
+
+  function cover(kind) {
+    if (kind === 'intro') {
+      return `<div class="cover"><div class="card">
+        <div class="eyebrow">${ic('ship')}Exports · Coming soon</div>
+        <h2>Organization Mode: Bookings</h2>
+        <p>See bookings and appointments from every yard you’re assigned to in one place, and share one vessel booking across several yards, so each yard loads its containers onto the same record.</p>
+        <div class="cta"><button class="go" type="button" data-go="next">Get started${ic('arrow-right')}</button></div>
+      </div></div>`;
+    }
+    return `<div class="cover"><div class="card">
+      <div class="eyebrow">${ic('circle-check')}Exports</div>
+      <h2>One booking, every yard that loads it</h2>
+      <p>Head office sees every yard’s bookings and appointments together, a shared booking splits its containers between yards, and each yard only works its own containers. You can’t add or remove a booking’s yards after it’s created yet, and organization-mode bookings aren’t in reports yet.</p>
+      <div class="cta"><button class="go sec" type="button" data-go="restart">${ic('rotate-ccw')}Replay</button></div>
+    </div></div>`;
+  }
+
+  function renderApp(s) {
+    const page = s.view === 'list' ? list() : s.view === 'form' ? form(s) : s.view === 'appts' ? appts() : s.view === 'obt' ? obtPage(s) : view(s);
+    const ypop = s.ypop ? `<div class="ypop"><div class="inp">${ic('search')}Search yards</div>
+      <div class="o hv" id="opt-org">${ic('building-2')}<span>${ORG} Org</span><span class="ck">${ic('check')}</span></div>${YARDS.map(y => `<div class="o">${ic('warehouse')}<span>${y}</span></div>`).join('')}</div>` : '';
+    return `<div class="app">${sidebar(s)}${page}${ypop}${s.cover ? cover(s.cover) : ''}</div>`;
+  }
+
+  // Floating dropdowns and tooltips sit at the app level and are pinned under
+  // the element they belong to (table cells clip their contents).
+  function placeMenu() {
+    const app = canvas.querySelector('.app');
+    if (!app) return;
+    const k = canvas.getBoundingClientRect().width / W;
+    const base = app.getBoundingClientRect();
+    canvas.querySelectorAll('[data-anchor]').forEach(f => {
+      const a = canvas.querySelector(f.dataset.anchor);
+      if (!a) return;
+      const r = a.getBoundingClientRect();
+      f.style.left = (r.left - base.left) / k + (+f.dataset.dx || 0) + 'px';
+      f.style.top = (r.bottom - base.top) / k + 6 + 'px';
+    });
+  }
+
+  // ---------- chrome ----------
+  // Same sidebar as the other walkthroughs, with the yard switcher showing the
+  // organization (caption "Org") or a yard (caption "Yard").
+  function sidebar(s) {
+    const on = s.view === 'obt' ? 'sal' : 'log';
+    const row = (id, i, l, extra = '') => `<div class="nrow${id === on ? ' active' : ''}" id="nav-${id}">${ic(i)}<span>${l}</span>${extra || ic('chevron-right', 'class="chev"')}</div>`;
+    const ym = s.yardMode;
+    const nm = ym || ORG;
+    const cap = ym ? 'Yard' : 'Org';
+    return `<aside class="side">
+      <div class="top">${MARK}<div class="ysw" id="ysw"><span class="nm">${nm}${ic('chevron-down')}</span><small>${cap}</small></div></div>
+      <div class="nav">
+        ${row('inbox', 'inbox', 'Inbox', '<span class="pill">4</span>')}
+        ${row('chat', 'messages-square', 'ScrapChat', ' ')}
+        <div class="cmd" style="margin:2px 0">${ic('search')}<span>Search &amp; actions</span><kbd>⌘K</kbd></div>
+        <div class="nsep"></div>
+        ${row('pur', 'shopping-cart', 'Purchases')}${row('sal', 'tag', 'Sales')}${row('con', 'file-text', 'Contracts')}${row('inv', 'boxes', 'Inventory')}
+        ${row('cus', 'users', 'Customers')}${row('com', 'layers', 'Commodities')}${row('log', 'truck', 'Logistics')}${row('lb', 'clipboard-list', 'Load Board')}${row('ast', 'warehouse', 'Assets')}${row('rep', 'chart-column', 'Reports')}${row('led', 'landmark', 'Ledger')}
+      </div>
+      <div class="foot"><div class="av">JP</div><div class="who"><span>Jordan Pike</span><small>General Manager</small></div>
+        <div class="ico"><span>${ic('settings')}</span><span>${ic('circle-help')}</span></div></div>
+    </aside>`;
+  }
+  const chip = (label, c) => `<span class="chip c-${c}">${label}</span>`;
+  const fld = (label, inner, o = {}) => `<div class="fld"${o.id ? ` id="${o.id}"` : ''}><label>${label}${o.req ? '<span class="req">*</span>' : ''}</label>${inner}${o.desc ? `<span class="desc">${o.desc}</span>` : ''}${o.after || ''}</div>`;
+  const box = (v, o = {}) => `<div class="in${o.ph ? ' ph' : ''}${o.r ? ' r' : ''}${o.dis ? ' dis' : ''}${o.open ? ' open' : ''}">${v}${o.u ? `<span class="u">${o.u}</span>` : ''}${o.icon ? ic(o.icon) : ''}</div>`;
+  const F = (l, v) => `<div class="df2"><small>${l}</small><span>${v}</span></div>`;
+  // Panels that stay open from one step to the next don't replay their entrance animation.
+  const keep = (key) => { const p = STEPS[step - 1]; return p && p[key] && p[key] === STEPS[step][key] ? ' still' : ''; };
+  function anchorMenus() { if (typeof placeMenu === 'function') placeMenu(); }
+
+  // ---------- player ----------
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('canvas');
+  const overlay = document.getElementById('overlay');
+  const caption = document.getElementById('caption');
+  const pips = document.getElementById('pips');
+  const backBtn = document.getElementById('back');
+  const nextBtn = document.getElementById('next');
+  let step = 0;
+  const guided = STEPS.map((s, i) => (s.tip ? i : null)).filter(i => i !== null);
+
+  pips.innerHTML = STEPS.map((_, i) => `<button type="button" role="tab" aria-label="Step ${i + 1}" data-i="${i}"></button>`).join('');
+  pips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+
+  function scale() {
+    const k = stage.clientWidth / W;
+    canvas.style.transform = `scale(${k})`;
+    document.body.classList.toggle('narrow', stage.clientWidth < 700);
+    return k;
+  }
+
+  function place() {
+    overlay.innerHTML = '';
+    const s = STEPS[step];
+    anchorMenus(s);
+    if (!s.t) return;
+    const el = canvas.querySelector(s.t);
+    if (!el) return;
+    const sr = stage.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const x = r.left - sr.left, y = r.top - sr.top, w = r.width, h = r.height;
+    const n = guided.indexOf(step) + 1;
+    const label = `<span class="n">Step ${n} of ${guided.length}</span>`;
+
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    Object.assign(ring.style, { left: x - 3 + 'px', top: y - 3 + 'px', width: w + 6 + 'px', height: h + 6 + 'px' });
+    const hot = document.createElement('button');
+    hot.className = 'hot';
+    hot.type = 'button';
+    hot.setAttribute('aria-label', 'Continue to next step');
+    hot.style.left = x + w / 2 + 'px';
+    hot.style.top = y + h / 2 + 'px';
+    hot.addEventListener('click', () => go(step + 1));
+    overlay.append(ring, hot);
+
+    caption.innerHTML = label + s.tip;
+    if (document.body.classList.contains('narrow')) return;
+
+    const tip = document.createElement('div');
+    tip.className = 'tip';
+    tip.innerHTML = label + s.tip;
+    overlay.append(tip);
+    const tw = tip.offsetWidth, th = tip.offsetHeight, gap = 18;
+    const SW = stage.clientWidth, SH = stage.clientHeight;
+    let tx, ty;
+    const side = s.place || 'right';
+    if (side === 'right') { tx = x + w + gap; ty = y + h / 2 - th / 2; }
+    if (side === 'left') { tx = x - tw - gap; ty = y + h / 2 - th / 2; }
+    if (side === 'bottom') { tx = x + w / 2 - tw / 2; ty = y + h + gap; }
+    if (side === 'top') { tx = x + w / 2 - tw / 2; ty = y - th - gap; }
+    if (side === 'right' && tx + tw > SW - 8) { tx = x - tw - gap; }
+    if (side === 'left' && tx < 8) { tx = x + w + gap; }
+    tx = Math.max(10, Math.min(SW - tw - 10, tx));
+    ty = Math.max(10, Math.min(SH - th - 10, ty));
+    tip.style.left = tx + 'px';
+    tip.style.top = ty + 'px';
+  }
+
+  function render() {
+    const s = STEPS[step];
+    canvas.innerHTML = renderApp(s);
+    if (window.lucide) lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
+    document.getElementById('url').textContent = 'app.respark.com' + s.url;
+    document.getElementById('progress').style.width = (step / (STEPS.length - 1)) * 100 + '%';
+    [...pips.children].forEach((b, i) => { b.className = i === step ? 'on' : i < step ? 'done' : ''; b.setAttribute('aria-selected', i === step); });
+    const n = guided.indexOf(step);
+    document.getElementById('count').textContent = s.cover === 'intro' ? 'Intro' : s.cover === 'outro' ? 'Done' : `${n + 1} / ${guided.length}`;
+    backBtn.disabled = step === 0;
+    nextBtn.disabled = step === STEPS.length - 1;
+    if (s.cover) caption.innerHTML = s.cover === 'intro'
+      ? "<span class=\"n\">Intro</span>Organization Mode: Bookings. See every yard’s bookings in one place and share one booking across yards."
+      : "<span class=\"n\">Done</span>One booking, every yard that loads it. Replay any step with the bars above.";
+    scale();
+    // Measure only after entrance animations (panels sliding in, menus
+    // popping, pins dropping) finish, or the ring lands where the element
+    // was mid-animation instead of where it ends up.
+    const token = ++renderToken;
+    settle().then(() => { if (token === renderToken) place(); });
+  }
+
+  let renderToken = 0;
+  function settle() {
+    const finite = (canvas.getAnimations ? canvas.getAnimations({ subtree: true }) : [])
+      .filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity);
+    const done = Promise.all(finite.map(a => a.finished.catch(() => {})));
+    const timeout = new Promise(r => setTimeout(r, 1200));
+    // If the timeline is throttled (background tab), snap leftovers to their
+    // end state so the measurement still matches the final layout.
+    return Promise.race([done, timeout]).then(() => {
+      finite.forEach(a => { if (a.playState !== 'finished') try { a.finish(); } catch (e) {} });
+      return new Promise(r => setTimeout(r, 30));
+    });
+  }
+
+  // Self-check used before publishing: walks every step and reports any
+  // highlight that doesn't sit on its target, targets that are missing or
+  // clipped, and tooltips that cover the thing they point at.
+  function checkStep() {
+    const s = STEPS[step];
+    if (!s.t) return { step, ok: true };
+    const el = canvas.querySelector(s.t), ring = overlay.querySelector('.ring'), tip = overlay.querySelector('.tip');
+    if (!el) return { step, ok: false, why: `target ${s.t} not found` };
+    if (!ring) return { step, ok: false, why: 'highlight not drawn' };
+    const a = el.getBoundingClientRect(), b = ring.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    const off = Math.max(Math.abs(a.left - 3 - b.left), Math.abs(a.top - 3 - b.top), Math.abs(a.width + 6 - b.width), Math.abs(a.height + 6 - b.height));
+    const issues = [];
+    if (off > 2) issues.push(`highlight off by ${Math.round(off)}px`);
+    if (a.width < 4 || a.height < 4) issues.push('target has no size');
+    if (a.left < st.left - 1 || a.top < st.top - 1 || a.right > st.right + 1 || a.bottom > st.bottom + 1) issues.push('target clipped by frame');
+    if (tip) {
+      const t = tip.getBoundingClientRect();
+      const ix = Math.max(0, Math.min(a.right, t.right) - Math.max(a.left, t.left)), iy = Math.max(0, Math.min(a.bottom, t.bottom) - Math.max(a.top, t.top));
+      if (ix * iy > 0.25 * a.width * a.height) issues.push('tooltip covers target');
+    }
+    return { step, target: s.t, ok: issues.length === 0, issues };
+  }
+  window.walkthroughAudit = async () => {
+    const results = [];
+    for (let i = 0; i < STEPS.length; i++) {
+      go(i);
+      await settle();
+      await new Promise(r => setTimeout(r, 60));
+      results.push(checkStep());
+    }
+    go(0);
+    return { ok: results.every(r => r.ok), problems: results.filter(r => !r.ok), steps: results.length };
+  };
+
+  function go(i) {
+    step = Math.max(0, Math.min(STEPS.length - 1, i));
+    render();
+  }
+
+  canvas.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]');
+    if (g) { go(g.dataset.go === 'restart' ? 0 : step + 1); return; }
+    const s = STEPS[step];
+    if (s.t && e.target.closest(s.t)) go(step + 1);
+  });
+  backBtn.addEventListener('click', () => go(step - 1));
+  nextBtn.addEventListener('click', () => go(step + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') go(step + 1);
+    if (e.key === 'ArrowLeft') go(step - 1);
+  });
+  new ResizeObserver(() => { scale(); settle().then(place); }).observe(stage);
+  if (document.fonts) document.fonts.ready.then(place);
+
+  if (window.lucide) lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
+  render();
+})();
+</script>
+<!-- built-by: inner-circle-walkthroughs -->
