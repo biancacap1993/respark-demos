@@ -539,7 +539,7 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
     { view: 'deal', deal: 'empty', t: '#btn-addpo', place: 'bottom', url: DID,
       tip: 'The draft shows <b>Not bought yet</b> and <b>Not sold yet</b>. Click <b>Add purchase order</b> to tie in the supplier’s side.' },
     { view: 'deal', deal: 'empty', modal: 'po', t: '#po-lines', place: 'right', url: DID,
-      tip: 'Pick the <b>Purchase order</b>, choose what each line <b>Buys as</b>, and click <b>Save</b>. Then attach the buyer’s side the same way with <b>Add sales order</b>.' },
+      tip: 'Pick the <b>Purchase order</b> and click <b>Save</b>. Then attach the buyer’s side the same way with <b>Add sales order</b>. Once a deal has brokerage tickets, this dialog also matches each <b>Material</b> to a <b>PO line</b>.' },
     { view: 'deal', deal: 'adding', t: '#tk-line', place: 'top', url: DID,
       tip: 'Click <b>Add brokerage tickets</b> for each truck, railcar or barge. Enter the <b>Carrier</b> and <b>Freight</b>, then each material with the supplier’s weights and what it <b>Sells as</b>. Click <b>Save 1 brokerage ticket</b>.' },
     { view: 'deal', deal: 'saved', modal: 'confirm', t: '#confirm-sum', place: 'right', url: DID,
@@ -551,7 +551,7 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
     { view: 'deal', deal: 'weighed', t: '#stats', place: 'bottom', url: DID,
       tip: 'The deal prices each side on its own weights. With a line under <b>Commission and fees</b>, you see <b>Margin before commission</b> and <b>Margin after commission</b>.' },
     { view: 'deal', deal: 'weighed', modal: 'blind', t: '#opt-both', place: 'right', url: DID,
-      tip: 'To ship blind, click <b>Edit</b> on <b>Details</b> and set <b>Blind shipment</b>. <b>Hide each from the other</b> keeps the supplier and the buyer apart.' },
+      tip: 'New deals start <b>Double blind</b>: <b>Blind shipment</b> is set to <b>Hide each from the other</b>, so the supplier and the buyer stay apart. To change it, click <b>Edit</b> on <b>Details</b>.' },
     { view: 'ticket', t: '#docs-papers', place: 'left', url: DID + '/tickets/1',
       tip: 'Open the brokerage ticket. Under <b>Documents</b>, the BOL and packing list come as a <b>Supplier’s copy</b> and a <b>Buyer’s copy</b>, each ready to download or email. Your yard’s name prints in place of the hidden party.' },
     { view: 'list', modal: 'invoice', t: '#inv-deals', place: 'right', url: BASE,
@@ -692,9 +692,7 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
   }
 
   function poModal() {
-    const body = `<div class="fld"><label>Purchase order<span class="req">*</span></label><div class="in">${PO} · ${SUP}${ic('chevron-down')}</div></div>
-      <div class="tbox" id="po-lines"><table><thead><tr><th>Line</th><th>Buys as</th></tr></thead><tbody>
-        <tr><td>#1 Heavy Melt · $0.1500/LB</td><td><div class="in2" style="height:30px;border:1px solid var(--a-border);border-radius:6px;display:flex;align-items:center;padding-inline:8px">#1 Heavy Melt</div></td></tr></tbody></table></div>`;
+    const body = `<div class="fld" id="po-lines"><label>Purchase order<span class="req">*</span></label><div class="in">${PO} · ${SUP}${ic('chevron-down')}</div></div>`;
     return modalShell(560, 'Add purchase order', '', body, `<span class="sp"></span><span class="rb">Cancel</span><span class="rb pri">Save</span>`);
   }
 
@@ -745,22 +743,22 @@ tr.new td { background: hsla(183, 100%, 33%, 0.07); }
   function cover(kind) {
     if (kind === 'intro') {
       return `<div class="cover"><div class="card" style="border:0;background:none">
-        <div class="eyebrow">${ic('handshake')}ReSpark Contracts · Rolling out</div>
-        <h2>Brokerage V2: run each brokerage deal as one record</h2>
-        <p>Buy from one party and sell to another without the material touching your yard. One deal holds the purchase orders, the sales order and a brokerage ticket for each truck, railcar or barge, and shows your margin before and after commission.</p>
+        <div class="eyebrow">${ic('handshake')}ReSpark Contracts · Now live for everyone</div>
+        <h2>Run a brokered load as one deal, from purchase to invoice</h2>
+        <p>Buy and sell material that never comes into your yard on one brokerage deal. The sales order, its purchase orders and every truck, railcar or barge sit in one place, your margin shows as you go, and nothing on the deal touches your inventory.</p>
         <div class="cta"><button class="go" type="button" data-go="next">Get started${ic('arrow-right')}</button></div>
       </div></div>`;
     }
     return `<div class="cover"><div class="card" style="border:0;background:none">
       <div class="eyebrow">${ic('circle-check')}Brokerage deals</div>
       <h2>Buy, ship, weigh and invoice, all on one deal</h2>
-      <p>Confirming raises the supplier and freight bills, each side prices on its own weights and units, blind deals print separate supplier and buyer papers, and several trucks go on one invoice. You can also plan tickets from a sales order before the supplier is known; they show as <b>Supplier TBD</b>. An optional setting under <b>Settings › Payments</b> holds supplier bills until the customer pays. Brokerage V2 is rolling out to a limited set of accounts first.</p>
+      <p>Confirming raises the supplier and freight bills, each side prices on its own weights and units, blind deals print separate supplier and buyer papers, and several trucks go on one invoice. You can also plan tickets from a sales order before the supplier is known; they show as <b>Supplier TBD</b>. An optional setting under <b>Settings › Payments</b> holds supplier bills until the customer pays. New deals start double blind; pick another <b>Blind shipment</b> setting on any deal.</p>
       <div class="cta"><button class="go sec" type="button" data-go="restart">${ic('rotate-ccw')}Replay</button></div>
     </div></div>`;
   }
 
   function renderApp(s) {
-    const view = s.view === 'deal' ? deal(Object.assign({ blindSet: false }, s)) : s.view === 'ticket' ? ticket(s) : list(s);
+    const view = s.view === 'deal' ? deal(Object.assign({ blindSet: true }, s)) : s.view === 'ticket' ? ticket(s) : list(s);
     const act = s.view === 'list' ? 'bd' : 'bd';
     return `<div class="app">${sidebar(act)}${view}${s.cover ? cover(s.cover) : ''}</div>`;
   }
